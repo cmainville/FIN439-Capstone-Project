@@ -1,6 +1,6 @@
-# Phase 01 financial architecture
+# Phase 02 implemented architecture
 
-**Scope:** A general Python/Streamlit investment workbench with IBM and Portfolio D as the frozen, graded reference case. This broader product scope was directed by the student on 2026-11-30. The deterministic engines exist; the Streamlit UI, live data retrieval, and Purdue GenAI Studio calls belong to Phase 02. The [consolidated requirements](../requirements/capstone-requirements.md) govern the build.
+**Scope:** A general Python/Streamlit investment workbench with IBM and Portfolio D as the frozen, graded reference case. This broader product scope was directed by the student on 2026-11-30. `app.py` now presents the Phase 01 deterministic engines through seven workflow screens plus Data and Methodology. The [consolidated requirements](../requirements/capstone-requirements.md) govern the build.
 
 ## Modes and data flow
 
@@ -8,13 +8,13 @@
 Investor mandate + aligned adjusted prices -> portfolio estimates/optimizer -> original portfolio
 Manual company facts + analyst drivers -> IBM or standard FCFF DCF -> per-share range
 Original portfolio + funded trade + DCF result -> same-sample comparison -> decision gates
-Phase 02: one shared AI interface -> validated finding -> AI evidence gate
+One shared Purdue/manual AI interface -> checked excerpt -> human disposition -> AI evidence gate
 All gates + human judgment -> investment action AND system-use recommendation
 ```
 
 **Example mode** calls the copied Project 1 IBM model and original Project 2 five-ETF engine. It reproduces IBM $145.13/$182.29/$224.28 and Portfolio D 13.74% arithmetic return/13.27% volatility with `REVIEW HOLD`. Example IBM 0%, 5%, 10% direct weights are funded from VTI and are **hypothetical allocations only**. No aligned IBM price history is supplied by the frozen Project 2 CSV, so their risk/return comparison is unavailable until validated data arrive. The September 1 IBM valuation, September 30 ETF observation cutoff, and October 22 retrieval are separate dates. The combined inherited case is illustrative and **not decision-ready**.
 
-**Custom mode** accepts a user mandate, complete monthly adjusted-price table, manual operating-company DCF inputs, and an explicit funding trade. `workbench/portfolio.py` uses the Project 2 annual arithmetic mean and sample-covariance conventions; SciPy's constrained optimizer replaces grid enumeration for flexible universes. The original `portfolio_engine.py` grid remains unchanged for regression. `workbench/dcf.py` calculates a year-end FCFF DCF and bear/base/bull cases from explicitly supplied assumptions. It is **not** an integrated three-statement model and rejects financial institutions. Phase 02 will add retrieval and a usable interface; no live company facts are invented in Phase 01.
+**Custom mode** accepts a user mandate, complete monthly adjusted-price table, manual operating-company DCF inputs, and an explicit funding trade. `workbench/portfolio.py` uses the Project 2 annual arithmetic mean and sample-covariance conventions; SciPy's constrained optimizer replaces grid enumeration for flexible universes. The original `portfolio_engine.py` grid remains unchanged for regression. `workbench/dcf.py` calculates a year-end FCFF DCF and illustrative bear/base/bull cases from explicitly supplied assumptions. It is **not** an integrated three-statement model and rejects financial institutions. `workbench/data.py` accepts user-provided adjusted monthly prices or requests Yahoo adjusted daily prices, retains completed months, intersects common dates, and rejects gaps and non-USD currencies. Optional SEC companyfacts are displayed with filing/period/units but never auto-filled into the DCF. The app caches remote reads for one hour. Live price retrieval failed in the Phase 02 environment, so uploaded prices and frozen example remain the demonstrated paths.
 
 ## Mandate and finance rules
 
@@ -30,7 +30,9 @@ The equity DCF result (`ticker`, date, reference price, value per share, margin 
 
 Separate gates cover data/date integrity, fundamental valuation, portfolio impact, mandate compliance, inherited implementation hold, and AI evidence review. An increased volatility estimate is disclosed but is **not** a hard failure without an explicit limit. Favorable valuation cannot override an invalid input, an unapproved IBM universe expansion, a mandate breach, or `REVIEW HOLD`. An actionable common analysis date requires independently verified data and matching valuation/reference-price dates; Phase 01 has no such IBM dataset. The gates return review posture, **not a final trade or system approval**.
 
-`workbench/ai_contract.py` reserves one request/finding shape for Phase 02 strategist, equity-research, and synthesis roles. Purdue GenAI Studio will interpret source prose; Python retains all financial calculations and gate authority. Unsupported material AI findings block decision-ready status. No API call or AI output exists yet.
+`workbench/ai.py` provides one Purdue GenAI Studio chat-completions client (`call_purdue`), model discovery, exact prompt construction, and shared `validate_response`/`process_response` for API and manual responses. The app exposes strategist and source-excerpt research panels. `make_prompt` also supports synthesis; a decision-synthesis UI remains optional because the deterministic report already presents calculated results. The research analyst is the required substantive role: it identifies qualitative risks and contradictions in dated supplied disclosures, then human disposition affects the AI evidence gate. Unsupported excerpts, unsupported numbers, unresolved material findings, rejected material findings, or an unavailable review prevent decision-ready status. Python retains all calculations and gate authority. No Purdue key, successful API call, AI finding, or student challenge exists yet.
+
+`app.py` stores mandate, weights, data, valuation and review in Streamlit session state and exports a Markdown committee report, financial JSON, and actual prompt/response record when present. There is no database. The report labels the student's final action and system-use judgment as pending until entered. [Executed frozen output](../output/reference-case.md) is generated by `scripts/build_reference_output.py`. Local clean-venv tests and Streamlit HTTP smoke are recorded in [validation-and-ai-use.md](validation-and-ai-use.md); they do not establish cross-machine reproducibility or current investment suitability.
 
 ## Financial decisions still pending
 
