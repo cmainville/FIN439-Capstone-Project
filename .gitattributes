@@ -1,0 +1,3 @@
+# Preserve Project 2's hashed frozen snapshots byte for byte across platforms.
+data/*.csv -text -diff
+data/*.zip binary

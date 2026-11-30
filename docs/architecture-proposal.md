@@ -1,40 +1,41 @@
-# Architecture proposal — approval requested before Phase 01
+# Phase 01 financial architecture
 
-Governing specification: [consolidated requirements](../requirements/capstone-requirements.md). This is a proposed design, not implemented or student-approved.
+**Scope:** A general Python/Streamlit investment workbench with IBM and Portfolio D as the frozen, graded reference case. This broader product scope was directed by the student on 2026-11-30. The deterministic engines exist; the Streamlit UI, live data retrieval, and Purdue GenAI Studio calls belong to Phase 02. The [consolidated requirements](../requirements/capstone-requirements.md) govern the build.
 
-## Decision and simplest flow
-
-The proposed question is whether a **hypothetical direct IBM sleeve** improves fixed Portfolio D enough to justify a mandate amendment and clearance of the existing `REVIEW HOLD`. No IBM trade or mandate change is approved. A thin Streamlit app should call two deterministic Python engines: (1) the Project 1 IBM statement/DCF engine and (2) the Project 2 portfolio estimator/constraint engine. One small integration function produces a common, dated decision record; the UI renders it. Preserve source calculations, baseline A/B/C/D, and existing tests before changing finance logic.
-
-**Material input transfer:** pass the DCF's dated IBM value range and market price into the portfolio candidate decision gate. The gate labels each D+IBM sleeve as valuation-supported, valuation-conflicted, or unresolved under a student-approved margin-of-safety rule. Changing a justified DCF input must change that gate when it crosses the threshold; this makes the transfer material. It does not turn value/price upside into annual expected return. The portfolio engine still computes risk and mandate checks from its own aligned data. The final recommendation must state both the proposed investment action and whether the **integrated system itself** should be approved, revised, deferred, or rejected for decision use.
+## Modes and data flow
 
 ```text
-Frozen IBM filings/assumptions -> IBM statements -> DCF cases and checks --+
-                 dated value/price + evidence -> portfolio decision gate
-Frozen ETF + aligned IBM prices -> return/covariance -> D vs D+IBM --+
-Mandate + hold + human approvals -------------------------------> gates -> decision record -> Streamlit
-Purdue GenAI Studio -> cited challenge/claim check -> human review --+
+Investor mandate + aligned adjusted prices -> portfolio estimates/optimizer -> original portfolio
+Manual company facts + analyst drivers -> IBM or standard FCFF DCF -> per-share range
+Original portfolio + funded trade + DCF result -> same-sample comparison -> decision gates
+Phase 02: one shared AI interface -> validated finding -> AI evidence gate
+All gates + human judgment -> investment action AND system-use recommendation
 ```
 
-For an approved hypothetical, fund IBM by reducing one named existing holding (proposed default: VTI) by the same weight; keep all other D weights fixed and total weight at 100%. Show a small predeclared sleeve grid including 0%, compare each case with D using the **same monthly dates**, covariance, estimated annual arithmetic return, volatility, concentration, and implementation cost. Carry forward the Project 2 process `REVIEW HOLD` independently of hypothetical portfolio feasibility. Do not optimize the IBM sleeve by DCF upside or silently add IBM to the approved universe. If IBM return evidence is weak, report break-even IBM annual return and risk sensitivity instead of a spurious point forecast.
+**Example mode** calls the copied Project 1 IBM model and original Project 2 five-ETF engine. It reproduces IBM $145.13/$182.29/$224.28 and Portfolio D 13.74% arithmetic return/13.27% volatility with `REVIEW HOLD`. Example IBM 0%, 5%, 10% direct weights are funded from VTI and are **hypothetical allocations only**. No aligned IBM price history is supplied by the frozen Project 2 CSV, so their risk/return comparison is unavailable until validated data arrive. The September 1 IBM valuation, September 30 ETF observation cutoff, and October 22 retrieval are separate dates. The combined inherited case is illustrative and **not decision-ready**.
 
-The IBM DCF retains its source valuation date and FCFF/Financing bridge. Either refresh all inputs to a mutually supportable decision date, or explicitly present the historical DCF and later portfolio estimates as separate dated evidence. No look-ahead claim. DCF upside remains a value-to-price gap; any annual return model requires its own horizon, dividends, price path, and uncertainty. Check IBM ownership already embedded in VTI and any other ETF before interpreting incremental issuer exposure.
+**Custom mode** accepts a user mandate, complete monthly adjusted-price table, manual operating-company DCF inputs, and an explicit funding trade. `workbench/portfolio.py` uses the Project 2 annual arithmetic mean and sample-covariance conventions; SciPy's constrained optimizer replaces grid enumeration for flexible universes. The original `portfolio_engine.py` grid remains unchanged for regression. `workbench/dcf.py` calculates a year-end FCFF DCF and bear/base/bull cases from explicitly supplied assumptions. It is **not** an integrated three-statement model and rejects financial institutions. Phase 02 will add retrieval and a usable interface; no live company facts are invented in Phase 01.
 
-## Load-bearing GenAI proposal
+## Mandate and finance rules
 
-Use [Purdue GenAI Studio's free API](https://www.rcac.purdue.edu/knowledge/genaistudio/api) as a **source-grounded decision challenger** inside the app. It interprets selected unstructured source excerpts against compact, versioned engine output and proposes a decision-relevant contradiction or sensitivity that fixed code cannot reliably identify from prose. Its structured output must cite supplied evidence IDs and name the numerical claim it challenges. Deterministic code checks citations, dates, numeric references, and mandate status; unsupported claims are flagged. The analyst records accept/qualify/reject and runs the chosen deterministic sensitivity. The final decision view requires that disposition, making the AI step substantive while leaving calculations and investment judgment with the student. Document at least one actual challenged/corrected AI case. Log exact prompt, exposed tool/model/version, inputs, raw output, checks, failures, and disposition. If the API fails, use the exact-prompt/pasted-response/manual-validation protocol under the same scoring standard. API access, credential handling, permitted data, and actual AI behavior are **PENDING**.
+`InvestorMandate` contains capital, objective, horizon, qualitative risk tolerance, annual return objective, eligible tickers, named stock tickers, optional stock/position/volatility caps, and benchmark. Capital determines illustrative dollar transaction costs; the return objective, universe, and explicit caps affect feasibility. Objective, horizon, and risk tolerance are disclosed context only until the investor sets numerical rules. No hidden risk-tolerance mapping or policy relaxation occurs. Custom mandates are independent of Project 2's approved five-ETF mandate.
 
-Predeclare one cross-component test: feed a valid DCF result paired with a conflicting price/as-of identifier into the portfolio gate and verify it refuses a valuation-supported recommendation while retaining the original portfolio result and `REVIEW HOLD`. A second useful identity check is a 0% IBM sleeve, which must equal D exactly. The student's Locked Changed-Input Record is separate from these automated checks.
+Price input must have at least 13 consecutive monthly observations and more return observations than assets, one price per month, no gaps, duplicate dates, nonpositive prices, zero-volatility series, or silent filling. Every series must declare the same investor currency; no hidden FX conversion occurs. Returns and covariance use the same aligned rows for original/proposed comparisons; annual arithmetic return is **historical**, not forward expected return. Historical wealth uses monthly constant-weight rebalancing and monthly-observed maximum drawdown. The optimizer is long-only, fully invested, minimum variance subject to the explicit historical-return objective and position bounds; infeasible mandates are reported. Stress changes to estimated returns or volatility are hypothetical and preserve covariance correlations; they do not invent a stressed wealth/drawdown path. Turnover charges both buys and sells. ETF issuer look-through is unverified and never claimed as exact.
 
-Keep a source/as-of/definition table for every material input, including observation, retrieval, and decision dates; record transformations, exclusions, revisions, licensing, and privacy constraints. Produce visible executed output with material inputs, dates, and results. The README, memo, launch-post draft, and three video openings require the student's AI-use, ownership, and education/not-advice disclosures. The student must author and commit the AI-off Locked Changed-Input prediction before the AI-off run; no automated test or AI draft substitutes for it.
+The custom DCF requires declared monetary and share units. It uses revenue growth, EBIT margin, tax, D&A, capex, and working-capital investment to derive FCFF. It discounts each year-end FCFF, grows final FCFF by `g` for terminal value, then bridges EV to equity with **cash above an explicit operating reserve**, debt, and optional other claims. It rejects missing/nonfinite inputs, nonpositive shares/price, unsupported business types, nonpositive terminal FCFF/equity value, and `g >= WACC`. Upside is `value/price - 1`; margin of safety is `1 - price/value`. Neither is an annual return estimate. IBM retains its separate, more detailed Financing/stub/share-count conventions and qualified assumptions.
 
-## Approval gates
+## Material integration and decision gates
 
-1. Concept and committee question: direct IBM in Portfolio D, or a different integrated decision.
-2. Whether to amend the five ETF eligible universe; who may authorize it; whether Portfolio D's conditional pilot and `REVIEW HOLD` remain prerequisites (recommended: yes).
-3. Common decision/as-of date and whether to refresh IBM valuation and portfolio inputs; data vendor and frozen adjusted-price convention.
-4. IBM valuation assumptions to retain or update: FCFF horizon, H2 stub, Financing sidecar, cash floor, tax rates, WACC inputs, diluted shares, terminal growth/ROIC, and any new filings.
-5. IBM sleeve funding source, allowed weight grid/max, 6% floor treatment, issuer concentration/ETF overlap rule, and transaction-cost rate. Proposed VTI funding is **not approved**.
-6. How to estimate IBM annual return, or whether to show break-even/scenario-only analysis until supportable evidence exists.
-7. Purdue GenAI Studio access, model/interface, permitted source material, and student review of AI outputs.
-8. Margin-of-safety rule for the valuation-to-portfolio gate, and the proposed investment/system-use stances. The two-part recommendation itself is mandatory.
+The equity DCF result (`ticker`, date, reference price, value per share, margin of safety) enters `workbench/decision.py` as a **material financial input**. The gate recomputes margin of safety to catch inconsistent values. An explicit editable minimum threshold changes fundamental eligibility. The simulator adds/increases/decreases/removes a position by transferring weight to/from a named funding asset; it never normalizes an invalid allocation. It compares both portfolios using one aligned sample and reports return-estimate, volatility, drawdown, concentration, turnover, mandate, and illustrative dollar-cost changes.
+
+Separate gates cover data/date integrity, fundamental valuation, portfolio impact, mandate compliance, inherited implementation hold, and AI evidence review. An increased volatility estimate is disclosed but is **not** a hard failure without an explicit limit. Favorable valuation cannot override an invalid input, an unapproved IBM universe expansion, a mandate breach, or `REVIEW HOLD`. An actionable common analysis date requires independently verified data and matching valuation/reference-price dates; Phase 01 has no such IBM dataset. The gates return review posture, **not a final trade or system approval**.
+
+`workbench/ai_contract.py` reserves one request/finding shape for Phase 02 strategist, equity-research, and synthesis roles. Purdue GenAI Studio will interpret source prose; Python retains all financial calculations and gate authority. Unsupported material AI findings block decision-ready status. No API call or AI output exists yet.
+
+## Financial decisions still pending
+
+1. Whether direct IBM or other individual stocks may amend the five-ETF example mandate; Portfolio D's conditional pilot and `REVIEW HOLD` remain unresolved.
+2. An actionable common decision date, source/vintage of IBM and ETF adjusted prices, and policy for stale or revised data.
+3. IBM valuation assumptions: WACC, cash reserve, Financing treatment, terminal drivers, share count, and updated filings/prices. The frozen Project 1 result remains a historical reference.
+4. IBM annual return method distinct from DCF upside; sleeve funding other than the explicit example VTI cases; maximum stock allocation, concentration/volatility limits, transaction costs, and margin-of-safety threshold.
+5. The student's eventual investment and system-use recommendations, and validation of Phase 02 AI findings. No student approval of these financial choices is recorded.

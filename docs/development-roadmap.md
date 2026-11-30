@@ -1,18 +1,11 @@
-# Development roadmap
+# Development roadmap — revised 2026-11-30
 
-Keep one deterministic finance path, frozen inputs, and a small UI. The [consolidated requirements](../requirements/capstone-requirements.md) govern all phases. Phase 00.1 records requirements and source replays; no capstone app or test is yet complete.
+| Phase | Scope and exit evidence | Status |
+| --- | --- | --- |
+| **00 Foundation** | Source SHAs/audit, reproduced prior outputs, consolidated requirements, 400-point tracker | **Complete** |
+| **01 Financial architecture and integrated engines** | General mandate/portfolio math and optimizer; IBM reuse; manual-input standard DCF; funded-trade simulator; valuation-to-portfolio gates; independent and regression tests | **Complete after recorded Phase 01 checks; no UI or actionable IBM case** |
+| **02 AI, data retrieval, application interface** | One Purdue GenAI Studio integration with manual fallback, guarded strategist/research/synthesis roles; source/availability checks; aligned custom/IBM prices; Streamlit example/custom workflows; visible output | Planned |
+| **03 Financial validation and quality assurance** | Clean environment and UI runs, highest-risk independent tie-outs, cross-component and AI challenge evidence; student's AI-off Locked Changed-Input prediction committed before AI-off execution, then reconciliation | Planned; student-owned record reserved |
+| **04 Documentation and final submission** | README, decision memo, validation record, ~800-word launch-post draft, 14-row manifest, three distinct videos/transcripts, access and 400-point rubric audit | Planned |
 
-| Phase | Exit artifact and check |
-| --- | --- |
-| 00 Audit and plan | Six planning docs and source SHAs/results; student-supplied consolidated requirements, seven base requirements, six criterion/400-point tracker; concept approval pending. |
-| 01 Financial architecture | Approved decision date, mandate treatment, IBM sleeve/return rules, input schema, dated calculation diagram. |
-| 02 Corporate engine | Namespaced Project 1 model; unchanged baseline replay; valuation assumptions and source checks. |
-| 03 Portfolio engine | Namespaced Project 2 engine; unchanged A/B/C/D and `REVIEW HOLD`; aligned IBM data validation. |
-| 04 Integration | DCF value range/dated price materially feeds portfolio decision gate; same-window D vs hypothetical D+IBM; zero-sleeve identity, overlap, costs, mandate and hold preservation, contradiction test. |
-| 05 Generative AI | Purdue Studio in-system call or documented manual fallback; source-prose challenge, output guard, actual student correction/challenge and disposition. |
-| 06 Application/UI | Clear Streamlit views; two-part recommendation; visible executed output with material inputs, dates and actual results. |
-| 07 Validation | Independent finance checks, changed-input sensitivities, cross-component failure, clean cold run; student-authored AI-off prediction committed before AI-off execution and reconciled afterward. |
-| 08 Documentation | README, decision memo, validation record, provenance, ~800-word launch-post draft, 14-row manifest and three distinct videos/transcripts; all required opening disclosures. |
-| 09 Submission audit | Six rubric criteria totaling 400 points; no contradictions/secrets; Markdown attachments match repository; visible output; video duration/access/captions and manifest link checks. |
-
-**Stop rule:** do not start Phase 01 until the student approves the concept and load-bearing financial choices. No application implementation belongs to Phase 00. Verify the 14-row order against any later original manifest template.
+Phase 01 does not approve an IBM mandate amendment, remove Project 2's `REVIEW HOLD`, claim an actionable common date, or make the two final recommendations. The [architecture](architecture-proposal.md) lists remaining financial decisions. Do not begin Phase 02 until authorized.
