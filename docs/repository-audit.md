@@ -2,7 +2,7 @@
 
 ## Evidence boundary
 
-The capstone repository is empty at audit start: no `requirements/` folder, commits, or application files. The official capstone brief, 400-point rubric, and latest capstone rulings are **PENDING**. The read-only source snapshots below were cloned to `/tmp` for inspection; neither source repository was edited.
+The capstone repository was empty at audit start: no `requirements/` folder, commits, or application files. In Phase 00.1, the student supplied a [consolidated requirements transcription](../requirements/capstone-requirements.md) covering the brief and 400-point rubric; original instructor files remain **PENDING** for independent comparison. The read-only source snapshots below were cloned to `/tmp` for inspection; neither source repository was edited.
 
 | Source | Audited `main` commit | Reusable material |
 | --- | --- | --- |

@@ -100,3 +100,8 @@ Stop after Phase 00 and await my approval before proceeding.
 ```
 
 Future material AI interactions should append date, tool/model/version, exact input or stable prompt reference, output reference, independent check, and the student's accept/qualify/reject decision. Do not backfill an unobserved interaction or student approval.
+
+| ID | Date | Actor/tool | Request and outcome | Student disposition |
+| --- | --- | --- | --- | --- |
+| 002 | 2026-11-30 | Student → Codex | Requested Phase 00.1 verification from four files said to be in `requirements/`, plus push. Local folder and fetched GitHub `main` lacked the files. Codex identified a material-input-transfer architecture gap and made a local proposal; no rubric verification or push occurred. | No concept or financial approval recorded. |
+| 003 | 2026-11-30 | Student → Codex | Supplied the consolidated seven requirements, six-criterion 400-point rubric, submission/video/manifest rules, and Phase 00.1 instructions in the conversation. Codex transcribed them to `requirements/capstone-requirements.md`, reconciled planning records, and marked future implementation/tests pending. No Purdue GenAI Studio call or student AI-off prediction occurred. | Governing transcription authorized; IBM mandate, dates, assumptions, allocation and system-use stance remain pending approval. |
