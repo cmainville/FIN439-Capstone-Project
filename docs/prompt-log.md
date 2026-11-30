@@ -1,0 +1,102 @@
+# Prompt log
+
+| ID | Date | Actor/tool | Request and outcome | Student disposition |
+| --- | --- | --- | --- | --- |
+| 001 | 2026-11-30 | Student → Codex (this interaction) | Phase 00 repository audit and project planning. Exact prompt below. Codex audited two read-only source snapshots and drafted Phase 00 docs; official capstone files were absent. | Concept, mandate, dates, model assumptions, allocation, AI design, and any later phase: **PENDING**. |
+
+## Interaction 001 — exact user prompt
+
+```text
+# Phase 00 — Repository Audit and Project Planning
+
+## Objective
+
+We are building my FIN43900 Capstone at Purdue University, targeting 400/400 on the official grading rubric.
+
+Follow the KISS principle throughout development. Prioritize financial accuracy, simplicity, usability and reproducibility. Avoid unnecessary features, dependencies and engineering complexity.
+
+## Project requirements
+
+Read all assignment documents in the `requirements/` folder. Identify all mandatory requirements, grading criteria and submission deliverables. Apply the latest instructor rulings where requirements conflict.
+
+## Previous projects
+
+Inspect my two completed projects:
+
+- Project 1: https://github.com/cmainville/ibm-project-1.git
+- Project 2: https://github.com/cmainville/FIN43900-Project2.git
+
+Treat these repositories as read-only. Record their source commit SHAs. Do not modify either repository.
+
+## Proposed capstone concept
+
+Build a unified Python/Streamlit financial analysis application that integrates the IBM corporate valuation model from Project 1 with the portfolio management system from Project 2.
+
+The proposed investment decision is whether introducing a direct IBM position into Portfolio D is justified based on fundamental valuation, portfolio risk and investment constraints.
+
+The application must also incorporate a load-bearing generative AI component using Purdue GenAI Studio, with appropriate validation and safeguards.
+
+This concept is provisional and subject to my approval.
+
+## Tasks
+
+1. Review both repositories and identify reusable financial models, functions, data, tests and documentation.
+2. Attempt to reproduce existing financial outputs and run existing tests. Document actual results and failures.
+3. Identify financial, technical and data-related limitations that could affect integration.
+4. Propose the simplest financially sound method of integrating the corporate valuation and portfolio engines.
+5. Identify decisions requiring my approval, including mandate changes, data dates, valuation assumptions and allocation rules.
+6. Propose a substantive generative AI component that satisfies the capstone requirements.
+7. Map every assignment requirement and rubric criterion to a planned deliverable and validation method.
+
+## Development roadmap
+
+- Phase 00: Repository audit and planning
+- Phase 01: Financial architecture
+- Phase 02: Corporate finance engine
+- Phase 03: Portfolio engine
+- Phase 04: System integration
+- Phase 05: Generative AI implementation
+- Phase 06: Application and UI
+- Phase 07: Validation and testing
+- Phase 08: Documentation
+- Phase 09: Final submission audit
+
+## Deliverables
+
+Create:
+
+- `docs/repository-audit.md`
+- `docs/requirements-tracker.md`
+- `docs/architecture-proposal.md`
+- `docs/development-roadmap.md`
+- `docs/prompt-log.md`
+- `docs/validation-and-ai-use.md`
+
+Keep these documents concise, practical and easy to maintain. Record this prompt as the first Codex interaction in the prompt log, and leave unverified evidence explicitly marked as pending.
+
+## Rules
+
+- Do not fabricate data, sources, test results or student approvals.
+- Preserve existing financial conventions unless a correction is justified.
+- Do not silently change the Project 2 mandate or remove its Review Hold.
+- Do not confuse DCF valuation upside with annual expected return.
+- Do not generate my required human-authored Locked Changed-Input prediction.
+- Never commit API keys or credentials.
+- Do not modify the original project repositories.
+- Do not implement the application during this phase.
+
+## Completion
+
+Provide a concise summary of:
+
+1. Reusable components
+2. Reproduction and test results
+3. Identified problems
+4. Recommended integration architecture
+5. Decisions requiring my approval
+6. Files created
+
+Stop after Phase 00 and await my approval before proceeding.
+```
+
+Future material AI interactions should append date, tool/model/version, exact input or stable prompt reference, output reference, independent check, and the student's accept/qualify/reject decision. Do not backfill an unobserved interaction or student approval.
