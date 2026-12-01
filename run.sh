@@ -24,4 +24,6 @@ fi
 if ! .venv/bin/python -c 'from importlib.metadata import version; from pathlib import Path; req=[line.strip().split("==",1) for line in Path("requirements.txt").read_text().splitlines() if "==" in line]; assert all(version(name)==pinned for name,pinned in req)' >/dev/null 2>&1; then
   .venv/bin/python -m pip install -r requirements.txt
 fi
-exec .venv/bin/python -m streamlit run app.py "$@"
+PORT="${FIN439_PORT:-8765}"
+echo "Open http://127.0.0.1:${PORT} in your browser. Press Ctrl+C to stop."
+exec .venv/bin/python -m uvicorn webapp.server:app --host 127.0.0.1 --port "$PORT" --no-access-log "$@"

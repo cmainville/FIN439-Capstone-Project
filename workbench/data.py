@@ -325,8 +325,8 @@ def annual_sec_operating_inputs(payload: dict, *, available_by: date) -> dict:
     accession, period_end = anchor["accn"], anchor["end"]
     if not anchor.get("start"):
         raise ValueError("Annual revenue must declare a fiscal period start.")
-    def same(tag: str, *, instant: bool = False) -> dict | None:
-        matches = [x for x in candidates(tag) if x["accn"] == accession and x["end"] == period_end
+    def same(tag: str, *, instant: bool = False, unit: str = "USD") -> dict | None:
+        matches = [x for x in candidates(tag, unit) if x["accn"] == accession and x["end"] == period_end
                    and ((not x.get("start")) if instant else x.get("start") == anchor["start"])]
         return max(matches, key=lambda x: x.get("start", "")) if matches else None
     chosen = {"revenue": (anchor, revenue_tag)}
@@ -339,6 +339,9 @@ def annual_sec_operating_inputs(payload: dict, *, available_by: date) -> dict:
         item = same(tag)
         if item:
             chosen[label] = (item, tag)
+    diluted = same("WeightedAverageNumberOfDilutedSharesOutstanding", unit="shares")
+    if diluted:
+        chosen["diluted_shares"] = (diluted, "WeightedAverageNumberOfDilutedSharesOutstanding")
     for label, tag in (("cash", "CashAndCashEquivalentsAtCarryingValue"),
                        ("debt_current", "LongTermDebtCurrent"),
                        ("debt_noncurrent", "LongTermDebtNoncurrent")):
@@ -350,5 +353,6 @@ def annual_sec_operating_inputs(payload: dict, *, available_by: date) -> dict:
             "period_end": period_end, "filed": anchor["filed"], "accession": accession,
             "retrieved_at": payload.get("retrieved_at"), "source": payload.get("url"),
             "unit": "USD", "facts": {name: {"value": item["val"], "tag": tag,
+                                     "unit": "shares" if name == "diluted_shares" else "USD",
                                      "start": item.get("start"), "end": item["end"]}
                                 for name, (item, tag) in chosen.items()}}

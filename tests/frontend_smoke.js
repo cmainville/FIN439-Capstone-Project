@@ -1,0 +1,35 @@
+// Developer-only DOM smoke test. The deployed app has no Node dependency.
+const fs = require('fs');
+const vm = require('vm');
+const assert = require('assert');
+
+const app = {innerHTML: ''};
+const demo = {portfolio: {
+  weights: {VTI:.4,VXUS:.25,XLE:.15,IWM:.05,IAU:.15},
+  annual_return:.1374,volatility:.1327,drawdown:-.17,mandate_pass:true,
+  mandate_reasons:[],benchmark:{ticker:'VTI'},sample:{start:'2021-01',end:'2026-09',source:'fixture'},
+  hhi:.26,largest:['VTI',.4],direct_stock_weight:0,
+  growth:[1,1.01],growth_dates:['2026-08','2026-09'],benchmark_growth:[1,1.02]
+}, ibm:{value:182.29,price:231.4},names:{VTI:'Vanguard Total Stock Market ETF'}};
+const context = vm.createContext({
+  console, structuredClone, Intl, URLSearchParams,
+  setTimeout,clearTimeout,performance:{now:()=>0},
+  requestAnimationFrame:fn=>fn(),
+  localStorage:{getItem:()=>null,setItem:()=>{}},
+  window:{Plotly:null},
+  document:{getElementById:id=>id==='app'?app:null,addEventListener:()=>{},querySelector:()=>null,
+            body:{append:()=>{}}},
+  fetch:async url=>({ok:true,json:async()=>url==='/api/demo'?demo:{connections:{}}}),
+  AbortController
+});
+vm.runInContext(fs.readFileSync('webapp/static/app.js','utf8'),context);
+setTimeout(()=>{
+  for (const page of ['Dashboard','Portfolio','Research','Simulation','AI Assistant','Settings','Methodology']) {
+    vm.runInContext(`state.page=${JSON.stringify(page)}; render()`,context);
+    assert(app.innerHTML.includes('<main'), `${page} did not render`);
+    assert(app.innerHTML.includes('data-page="Dashboard"'), `${page} lost navigation`);
+  }
+  vm.runInContext("state.mode='Live';state.page='Dashboard';render()",context);
+  assert(app.innerHTML.includes('Build from your preferences'), 'Live empty state missing');
+  console.log('Seven workspaces render in the DOM harness; Demo and Live navigation present.');
+},0);

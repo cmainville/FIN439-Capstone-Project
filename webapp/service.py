@@ -1,0 +1,737 @@
+"""JSON-ready product workflows over the existing deterministic financial engines."""
+from __future__ import annotations
+
+from dataclasses import replace
+from datetime import date
+import hashlib
+import json
+import math
+import os
+import time
+
+import numpy as np
+import pandas as pd
+
+import portfolio_engine as project2
+from model.valuation import run_analysis
+from workbench.ai import (AIError, available_models, call_purdue, context_fingerprint,
+                          make_prompt, process_response, validate_response)
+from workbench.config import connection_flags, load_local_env
+from workbench.data import (DataProviderError, annual_sec_operating_inputs,
+                            fetch_alpha_overview, fetch_alpha_quote,
+                            fetch_sec_companyfacts, validate_ticker)
+from workbench.dcf import DCFInputs, sensitivity, value_equity, value_scenarios
+from workbench.decision import (DecisionPolicy, EvidenceStatus, adjust_allocation,
+                                compare_allocation, decision_gates)
+from workbench.demo import demo_allocation, load_demo_moments, original_mandate
+from workbench.portfolio import (InvestorMandate, PriceHistory, assess, estimate,
+                                 optimize_min_volatility, weight_vector)
+from workbench.reference import ibm_reference
+from . import cache
+from .market import history_for
+
+
+CURATED = {
+    "VTI": {"name": "Vanguard Total Stock Market ETF", "type": "ETF", "role": "US broad equity"},
+    "VXUS": {"name": "Vanguard Total International Stock ETF", "type": "ETF", "role": "International equity"},
+    "XLE": {"name": "Energy Select Sector SPDR Fund", "type": "ETF", "role": "US energy sector"},
+    "IWM": {"name": "iShares Russell 2000 ETF", "type": "ETF", "role": "US small caps"},
+    "IAU": {"name": "iShares Gold Trust", "type": "ETF", "role": "Gold exposure"},
+    "IBM": {"name": "International Business Machines", "type": "Stock", "role": "Enterprise technology"},
+    "MSFT": {"name": "Microsoft", "type": "Stock", "role": "Enterprise software"},
+}
+
+
+def _verified_type(ticker: str) -> str:
+    """Use server-held source evidence; never trust browser asset labels for controls."""
+    known = CURATED.get(ticker, {}).get("type")
+    if known in {"Stock", "ETF"}:
+        return known
+    overview = cache.read("overview", ticker, ttl_seconds=4 * 3600)
+    asset_type = str((overview or {}).get("asset_type", "")).upper()
+    if asset_type == "ETF":
+        return "ETF"
+    if asset_type in {"COMMON STOCK", "EQUITY"}:
+        return "Stock"
+    sec = cache.read("sec", ticker, ttl_seconds=24 * 3600)
+    if isinstance(sec, dict) and sec.get("cik") and sec.get("facts"):
+        return "Stock"
+    return "Unverified"
+
+
+def digest(value: object) -> str:
+    return hashlib.sha256(json.dumps(value, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def example_history() -> PriceHistory:
+    return PriceHistory(project2.load_prices(), "Frozen Project 2 Yahoo adjusted prices",
+                        date(2026, 10, 22), {ticker: "USD" for ticker in project2.TICKERS})
+
+
+def _profile(payload: dict) -> dict:
+    capital = float(payload.get("capital", 100000))
+    horizon = int(payload.get("horizon", 15))
+    objective = str(payload.get("objective", "Long-term growth")).strip()
+    risk = str(payload.get("risk", "Moderate")).strip()
+    preference = str(payload.get("preference", "ETF-only"))
+    if not math.isfinite(capital) or capital <= 0 or horizon < 1 or horizon > 100 or not objective or not risk:
+        raise ValueError("Enter positive capital, a 1–100 year horizon, objective and risk preference.")
+    if preference not in {"ETF-only", "Stocks and ETFs"}:
+        raise ValueError("Choose an ETF-only or stock-inclusive preference.")
+    return {"capital": capital, "horizon": horizon, "objective": objective,
+            "risk": risk, "preference": preference}
+
+
+def _mandate(payload: dict, tickers: tuple[str, ...], *, demo: bool = False) -> InvestorMandate:
+    profile = _profile(payload.get("profile", {}))
+    if demo:
+        return original_mandate(profile["capital"])
+    approved = bool(payload.get("constraints_approved", False))
+    limits = payload.get("constraints", {}) if approved else {}
+    if not isinstance(limits, dict):
+        raise ValueError("Numerical constraints must be an object.")
+    def fractional(name: str) -> float | None:
+        raw = limits.get(name)
+        if raw in (None, ""):
+            return None
+        value = float(raw) / 100
+        if not math.isfinite(value):
+            raise ValueError(f"{name} must be finite.")
+        return value
+    benchmark = validate_ticker(str(payload.get("benchmark", "VTI")))
+    if benchmark not in tickers:
+        raise ValueError("Benchmark needs aligned history but need not be an eligible holding.")
+    eligible = tuple(validate_ticker(t) for t in payload.get("eligible", list(tickers)))
+    if not eligible or not set(eligible).issubset(tickers):
+        raise ValueError("All eligible securities need aligned prices.")
+    if profile["preference"] == "ETF-only" and any(_verified_type(t) != "ETF" for t in eligible):
+        raise ValueError("ETF-only preference requires source-confirmed ETFs; change the preference before adding a stock or unverified security.")
+    # Unverified securities remain subject to the conservative single-stock cap.
+    stocks = frozenset(t for t in eligible if _verified_type(t) != "ETF")
+    # -100% is a technical inactive floor; it is displayed as no approved return floor.
+    return InvestorMandate(profile["capital"], profile["objective"], profile["horizon"],
+                           profile["risk"], fractional("return_floor") if limits.get("return_floor") is not None else -1.0,
+                           eligible, stocks, fractional("stock_cap"), fractional("position_cap"),
+                           fractional("volatility_cap"), benchmark)
+
+
+def _summary(result: dict, history: PriceHistory | None = None) -> dict:
+    wealth = result["wealth_path_per_dollar"]
+    dates = result["wealth_dates"]
+    benchmark = result["benchmark"]
+    benchmark_growth = None
+    if history is not None and benchmark and benchmark["ticker"] in history.prices:
+        monthly = history.prices[benchmark["ticker"]].pct_change(fill_method=None).iloc[1:]
+        benchmark_growth = [1.0, *[float(x) for x in np.cumprod(1 + monthly.to_numpy())]]
+    return {"weights": result["weights"], "dollars": result["illustrative_dollar_allocations"],
+            "annual_return": result["verdict"]["annual_return"],
+            "volatility": result["verdict"]["annual_volatility"],
+            "drawdown": result["maximum_drawdown"], "mandate_pass": result["verdict"]["pass"],
+            "mandate_reasons": result["verdict"]["reasons"],
+            "hhi": result["herfindahl_concentration"],
+            "largest": list(result["largest_position"]),
+            "direct_stock_weight": result["direct_stock_weight"],
+            "benchmark": benchmark,
+            "growth": None if wealth is None else [float(x) for x in wealth],
+            "growth_dates": None if dates is None else [str(x) for x in dates],
+            "benchmark_growth": benchmark_growth,
+            "sample": result["sample"]}
+
+
+def demo_dashboard(profile: dict | None = None, weights: dict | None = None) -> dict:
+    profile = _profile(profile or {})
+    weights = weights or dict(project2.STUDENT_PROPOSED)
+    history = example_history()
+    result = assess(weights, estimate(history), original_mandate(profile["capital"]))
+    reference = ibm_reference()
+    return {"mode": "Demo", "profile": profile, "portfolio": _summary(result, history),
+            "holdings": [{"ticker": t, "name": CURATED[t]["name"], "weight": float(w),
+                          "dollars": float(w * profile["capital"])} for t, w in weights.items()],
+            "ibm": {"ticker": "IBM", "value": reference["value_per_share"],
+                    "price": reference["price"], "upside": reference["valuation_upside"],
+                    "margin_of_safety": reference["margin_of_safety"],
+                    "as_of": reference["as_of"]},
+            "implementation": "REVIEW HOLD", "mandate": "Original five ETFs only; 15-year horizon",
+            "analysis_note": "Frozen Project 1/2 regressions. Six-security IBM scenarios use a separate later-retrieved sample."}
+
+
+def _history(payload: dict) -> tuple[PriceHistory, dict]:
+    mode = payload.get("mode", "Demo")
+    if mode == "Demo":
+        return example_history(), {"provider": "frozen", "retrieved_at": "2026-10-22"}
+    if mode != "Live":
+        raise ValueError("Unknown operating mode.")
+    weights = payload.get("weights", {})
+    tickers = tuple(dict.fromkeys([*(validate_ticker(t) for t in weights),
+                                   validate_ticker(str(payload.get("benchmark", "VTI")))]))
+    market = history_for(tickers, provider=str(payload.get("provider", "auto")),
+                         refresh=bool(payload.get("refresh", False)))
+    return market["history"], market
+
+
+def portfolio_analysis(payload: dict) -> dict:
+    history, metadata = _history(payload)
+    weights = {validate_ticker(t): float(w) for t, w in payload.get("weights", project2.STUDENT_PROPOSED).items()}
+    mandate = _mandate(payload, tuple(history.prices.columns), demo=payload.get("mode", "Demo") == "Demo")
+    result = assess(weights, estimate(history), mandate)
+    return {"portfolio": _summary(result, history), "mode": payload.get("mode", "Demo"),
+            "provider": metadata["provider"], "retrieved_at": metadata["retrieved_at"],
+            "names": {t: CURATED.get(t, {"name": t})["name"] for t in history.prices.columns},
+            "mandate": {"horizon": mandate.horizon_years, "risk": mandate.risk_tolerance,
+                        "eligible": mandate.eligible_universe, "constraints_approved": bool(payload.get("constraints_approved")),
+                        "implementation_hold": "REVIEW HOLD" if payload.get("mode", "Demo") == "Demo" else None},
+            "provenance": (metadata.get("provenance").__dict__ if metadata.get("provenance") else None)}
+
+
+def optimize_portfolio(payload: dict) -> dict:
+    history, metadata = _history(payload)
+    mandate = _mandate(payload, tuple(history.prices.columns), demo=payload.get("mode", "Demo") == "Demo")
+    outcome = optimize_min_volatility(estimate(history), mandate)
+    if not outcome["feasible"]:
+        return {"feasible": False, "reason": outcome["reason"]}
+    return {"feasible": True, "weights": outcome["weights"],
+            "portfolio": _summary(outcome["assessment"], history),
+            "provider": metadata["provider"], "context_id": digest({"payload": payload,
+                                                                        "sample": history.prices.to_csv()})}
+
+
+def _ai_model() -> str:
+    load_local_env()
+    key = os.environ.get("GENAI_API_KEY", "")
+    if not key:
+        raise AIError("Purdue credentials are unavailable; Demo and deterministic analysis remain usable.")
+    choices = available_models(key)
+    return "gpt-oss:120b" if "gpt-oss:120b" in choices else choices[0]
+
+
+def propose_portfolio(payload: dict) -> dict:
+    profile = _profile(payload.get("profile", {}))
+    if payload.get("mode", "Demo") == "Demo":
+        dashboard = demo_dashboard(profile)
+        return {"kind": "deterministic_demo", "status": "ready_for_user_review",
+                "weights": dict(project2.STUDENT_PROPOSED), "portfolio": dashboard["portfolio"],
+                "rationale": "Inherited Portfolio D demonstration, not an AI-generated portfolio or an approved investment.",
+                "risks": ["REVIEW HOLD persists", "The original mandate permits five ETFs only"],
+                "requires_user_approval": True}
+    allowed = {ticker: info for ticker, info in CURATED.items()
+               if profile["preference"] == "Stocks and ETFs" or info["type"] == "ETF"}
+    profile_evidence = (f"Objective {profile['objective']}; {profile['horizon']}-year horizon; "
+                        f"qualitative risk tolerance {profile['risk']}; preference {profile['preference']}.")
+    universe_evidence = "; ".join(f"{t}: {v['name']} ({v['type']}; {v['role']})" for t, v in allowed.items())
+    evidence = {"profile": profile_evidence, "curated_universe": universe_evidence}
+    prompt = make_prompt("strategist", question="Select 2–4 eligible candidates from the named universe. Cite the supplied profile or universe exactly for both selection rationale and qualitative risk. Do not invent performance or weights.", evidence=evidence)
+    model = _ai_model()
+    raw = call_purdue(prompt, model)
+    context = context_fingerprint({"mode": "Live", "ticker": "PORTFOLIO",
+                                   "profile": profile, "universe": allowed,
+                                   "constraints": payload.get("constraints"),
+                                   "approved": payload.get("constraints_approved", False)})
+    ai = process_response(prompt, raw, origin="api", model=model, role="strategist",
+                          evidence=evidence, eligible_tickers=set(allowed), context_id=context)
+    candidates = tuple(ai.validated["tickers"])
+    if not 2 <= len(candidates) <= 4:
+        raise AIError("Purdue candidate count must be between two and four.")
+    benchmark = validate_ticker(str(payload.get("benchmark", "VTI")))
+    tickers = tuple(dict.fromkeys([*candidates, benchmark]))
+    market = history_for(tickers, provider="auto")
+    mandate_payload = {**payload, "profile": profile, "eligible": list(candidates), "benchmark": benchmark}
+    mandate = _mandate(mandate_payload, tuple(market["history"].prices.columns))
+    outcome = optimize_min_volatility(estimate(market["history"]), mandate)
+    if not outcome["feasible"]:
+        return {"kind": "ai_assisted", "status": "infeasible", "reason": outcome["reason"],
+                "candidates": candidates, "ai_record": _ai_record(ai),
+                "sample": {"end": str(market["history"].prices.index[-1].date()),
+                           "provider": market["provider"]}}
+    return {"kind": "ai_assisted", "status": "ready_for_user_review", "candidates": candidates,
+            "weights": outcome["weights"], "portfolio": _summary(outcome["assessment"], market["history"]),
+            "ai_record": _ai_record(ai), "requires_user_approval": True,
+            "provider": market["provider"],
+            "sample": {"start": str(market["history"].prices.index[0].date()),
+                       "end": str(market["history"].prices.index[-1].date()),
+                       "retrieved_at": market["retrieved_at"]}}
+
+
+def _ai_record(result) -> dict:
+    return {"origin": result.origin, "model": result.model, "prompt": result.prompt,
+            "response": result.response, "validated": result.validated,
+            "interaction_utc": result.interaction_utc, "context_id": result.context_id}
+
+
+def _cached_sec(ticker: str, refresh: bool = False) -> dict:
+    with cache.LOCK:
+        found = None if refresh else cache.read("sec", ticker, ttl_seconds=24 * 3600)
+        if found is not None:
+            return found
+        load_local_env()
+        sec = fetch_sec_companyfacts(ticker, os.environ.get("SEC_USER_AGENT", ""))
+        cache.write("sec", ticker, sec)
+        return sec
+
+
+def _alpha_cached(kind: str, ticker: str, refresh: bool = False) -> dict:
+    from . import market
+    with market.MARKET_LOCK:
+        found = None if refresh else cache.read(kind, ticker, ttl_seconds=4 * 3600)
+        if found is not None:
+            return found
+        load_local_env()
+        key = os.environ.get("ALPHA_VANTAGE_API_KEY", "")
+        if not key:
+            raise DataProviderError("Alpha Vantage credentials are unavailable.")
+        elapsed = time.monotonic() - market.LAST_ALPHA_REQUEST
+        if market.LAST_ALPHA_REQUEST and elapsed < 12:
+            time.sleep(12 - elapsed)
+        market.LAST_ALPHA_REQUEST = time.monotonic()
+        result = fetch_alpha_overview(ticker, key) if kind == "overview" else fetch_alpha_quote(ticker, key)
+        cache.write(kind, ticker, result)
+        return result
+
+
+def _historical_revenue_growth(sec: dict, report: dict) -> float | None:
+    current = report["facts"]["revenue"]
+    tag = current["tag"]
+    items = sec["facts"].get("us-gaap", {}).get(tag, {}).get("units", {}).get("USD", [])
+    previous = [x for x in items if x.get("form") == "10-K" and x.get("fp") == "FY"
+                and x.get("end", "") < report["period_end"] and x.get("filed", "") <= date.today().isoformat()
+                and x.get("start") and x.get("val", 0) > 0]
+    if not previous:
+        return None
+    prior = max(previous, key=lambda x: x["end"])
+    return current["value"] / prior["val"] - 1
+
+
+def _sec_evidence(ticker: str, report: dict) -> dict[str, str]:
+    parts = [f"SEC companyfacts for {ticker}; 10-K accession {report['accession']}; "
+             f"FY ended {report['period_end']}; filed {report['filed']}; "]
+    parts += [f"{name} {item['value']} {item['unit']} ({item['tag']})" for name, item in report["facts"].items()]
+    return {f"SEC-{ticker}-{report['accession']}": "; ".join(parts)}
+
+
+def research_lookup(ticker: str, *, mode: str = "Demo", refresh: bool = False) -> dict:
+    ticker = validate_ticker(ticker)
+    if mode == "Demo":
+        if ticker != "IBM":
+            raise ValueError("Demo research contains IBM only; switch to Live for another security.")
+        ref = ibm_reference()
+        model = run_analysis(case="base")
+        record = json.loads((__import__("pathlib").Path(__file__).resolve().parents[1] /
+                             "output/ai-ibm-research.json").read_text(encoding="utf-8"))
+        return {"ticker": ticker, "name": CURATED[ticker]["name"], "classification": "Stock",
+                "mode": "Demo", "method": "Detailed Project 1 integrated IBM model",
+                "valuation": {"bear": ref["values_per_share"]["low"],
+                              "base": ref["values_per_share"]["base"],
+                              "bull": ref["values_per_share"]["high"],
+                              "reference_price": ref["price"], "upside": ref["valuation_upside"],
+                              "margin_of_safety": ref["margin_of_safety"], "wacc": ref["wacc"],
+                              "as_of": ref["as_of"]},
+                "source": ref["source_case"], "recorded_ai": record,
+                "forecast_trend": [{"year": year, "revenue_millions": row["total_revenue"],
+                                    "fcff_millions": row["operating_fcff_ex_financing"]}
+                                   for year, row in model["rows"].items()],
+                "decision_use": "Historical regression only; student disposition pending."}
+    if mode != "Live":
+        raise ValueError("Unknown operating mode.")
+    warnings = []
+    overview = quote = sec = report = None
+    for label, getter in (("overview", lambda: _alpha_cached("overview", ticker, refresh)),
+                          ("quote", lambda: _alpha_cached("quote", ticker, refresh)),
+                          ("SEC", lambda: _cached_sec(ticker, refresh))):
+        try:
+            result = getter()
+            if label == "overview": overview = result
+            elif label == "quote": quote = result
+            else: sec = result
+        except (DataProviderError, ValueError, OSError, __import__("requests").RequestException) as exc:
+            warnings.append(f"{label} unavailable ({type(exc).__name__}); no value was invented.")
+    if sec is not None:
+        try:
+            report = annual_sec_operating_inputs(sec, available_by=date.today())
+        except ValueError as exc:
+            warnings.append(f"Annual SEC inputs unavailable: {exc}")
+    price_trend = None
+    try:
+        price_history = history_for((ticker,), provider="auto")
+        frame = price_history["history"].prices.tail(36)
+        price_trend = {"dates": [index.date().isoformat() for index in frame.index],
+                       "adjusted_closes": [float(x) for x in frame[ticker]],
+                       "source": price_history["history"].source,
+                       "retrieved_at": price_history["retrieved_at"]}
+    except (DataProviderError, ValueError) as exc:
+        warnings.append(f"Adjusted price trend unavailable ({type(exc).__name__}).")
+    provider_type = str(overview.get("asset_type", "")).upper() if overview else ""
+    classification = _verified_type(ticker)
+    if classification == "Unverified":
+        warnings.append("Security classification is unverified; a stock cannot bypass valuation controls.")
+    if overview and "FINANCIAL" in str(overview.get("sector", "")).upper():
+        classification = "Unsupported financial institution"
+        warnings.append("Standard operating FCFF is inappropriate for this financial institution.")
+    suggestions = None
+    if report:
+        facts = report["facts"]
+        growth = _historical_revenue_growth(sec, report)
+        margin = (facts["operating_income"]["value"] / facts["revenue"]["value"]
+                  if "operating_income" in facts else None)
+        tax = (facts["tax_expense"]["value"] / facts["pretax_income"]["value"]
+               if "tax_expense" in facts and "pretax_income" in facts and
+               facts["pretax_income"]["value"] > 0 else None)
+        if tax is not None and not 0 <= tax <= 1:
+            tax = None
+        suggestions = {"revenue_millions": facts["revenue"]["value"] / 1e6,
+                       "growth": growth, "operating_margin": margin, "tax_rate": tax,
+                       "da_millions": facts.get("depreciation_amortization", {}).get("value", None),
+                       "capex_millions": facts.get("capital_expenditures", {}).get("value", None),
+                       "cash_millions": facts.get("cash", {}).get("value", None),
+                       "debt_millions": (facts["debt_current"]["value"] + facts["debt_noncurrent"]["value"]
+                                         if "debt_current" in facts and "debt_noncurrent" in facts else None),
+                       "shares_millions": facts.get("diluted_shares", {}).get("value", None),
+                       "reference_price": quote["price"] if quote else None,
+                       "reference_price_as_of": quote["as_of"] if quote else None,
+                       "wacc": None, "terminal_growth": None, "working_capital_millions": None,
+                       "operating_cash_reserve_millions": None}
+        for label in ("da_millions", "capex_millions", "cash_millions", "debt_millions", "shares_millions"):
+            if suggestions[label] is not None:
+                suggestions[label] /= 1e6
+        suggestions["ready_to_approve"] = (classification == "Stock" and
+            all(suggestions.get(key) is not None for key in ("revenue_millions", "growth", "operating_margin",
+               "tax_rate", "da_millions", "capex_millions", "cash_millions", "debt_millions",
+               "shares_millions", "reference_price")))
+    evidence = None
+    if report:
+        evidence = _sec_evidence(ticker, report)
+    return {"ticker": ticker, "name": (overview or {}).get("name") or CURATED.get(ticker, {}).get("name") or ticker,
+            "description": (overview or {}).get("description", ""), "sector": (overview or {}).get("sector", ""),
+            "classification": classification, "provider_type": provider_type,
+            "quote": quote, "annual_report": report, "suggestions": suggestions,
+            "evidence": evidence, "price_trend": price_trend, "warnings": warnings,
+            "source": "SEC companyfacts; Alpha Vantage overview/quote where available",
+            "retrieved_at": date.today().isoformat(),
+            "decision_use": "Review and approve complete reported inputs and analyst assumptions before calculating a decision-use DCF."}
+
+
+def demo_ibm_sensitivity(wacc_shift_points: float = 0.0, terminal_growth_percent: float = 2.5) -> dict:
+    if not -1 <= wacc_shift_points <= 1 or not 2 <= terminal_growth_percent <= 3:
+        raise ValueError("IBM sensitivity supports WACC ±1 point and terminal growth 2–3%.")
+    analysis = run_analysis(case="base", overrides={"wacc_shift": wacc_shift_points / 100,
+                                                    "terminal_growth": terminal_growth_percent / 100})
+    ref = ibm_reference()
+    value = float(analysis["dcf"]["bridge"]["value_per_share"])
+    return {"ticker": "IBM", "as_of": ref["as_of"], "reference_price": ref["price"],
+            "value_per_share": value, "valuation_upside": value / ref["price"] - 1,
+            "margin_of_safety": 1 - ref["price"] / value,
+            "sensitivity": analysis["sensitivity"],
+            "source": "Project 1 detailed IBM model; changed drivers are hypothetical only"}
+
+
+def calculate_custom_dcf(payload: dict) -> dict:
+    if payload.get("mode") != "Live" or payload.get("approved") is not True:
+        raise ValueError("Live valuation requires explicit approval of reported inputs and analyst assumptions.")
+    ticker = validate_ticker(str(payload.get("ticker", "")))
+    fields = payload.get("inputs")
+    if not isinstance(fields, dict):
+        raise ValueError("Sourced DCF inputs are required.")
+    def amount(name: str) -> float:
+        if fields.get(name) in (None, ""):
+            raise ValueError(f"Missing material DCF input: {name}.")
+        return float(fields[name])
+    as_of = date.fromisoformat(str(fields.get("as_of", "")))
+    source_note = str(fields.get("source_note", "")).strip()
+    if len(source_note) < 12:
+        raise ValueError("Identify the filing/source, period and manual changes.")
+    business = str(fields.get("business_type", "operating_company"))
+    if business != "operating_company":
+        raise ValueError("The standard FCFF DCF is unsupported for this business type.")
+    overview = cache.read("overview", ticker, ttl_seconds=4 * 3600)
+    if overview and "FINANCIAL" in str(overview.get("sector", "")).upper():
+        raise ValueError("SEC/Alpha classification indicates a financial institution; standard operating FCFF is unsupported.")
+    growth, margin, tax = (amount(name) for name in ("growth", "operating_margin", "tax_rate"))
+    da, capex, nwc = (amount(name) for name in ("da_millions", "capex_millions", "working_capital_millions"))
+    base = DCFInputs(ticker, as_of, source_note, "USD millions", "million shares",
+                     amount("revenue_millions"), (growth,) * 5, (margin,) * 5, tax,
+                     (da,) * 5, (capex,) * 5, (nwc,) * 5,
+                     amount("wacc"), amount("terminal_growth"), amount("cash_millions"),
+                     amount("operating_cash_reserve_millions"), amount("debt_millions"),
+                     amount("shares_millions"), amount("reference_price"),
+                     business_type=business)
+    scenarios = value_scenarios({
+        "bear": replace(base, revenue_growth=(growth - .02,) * 5, operating_margins=(margin - .02,) * 5),
+        "base": base,
+        "bull": replace(base, revenue_growth=(growth + .02,) * 5, operating_margins=(margin + .02,) * 5)})
+    grid = sensitivity(base, (base.wacc - .01, base.wacc, base.wacc + .01),
+                       (base.terminal_growth - .01, base.terminal_growth, base.terminal_growth + .01))
+    return {"ticker": ticker, "mode": "Live", "as_of": as_of.isoformat(),
+            "reference_price_as_of": str(fields.get("reference_price_as_of", as_of.isoformat())),
+            "valuation": scenarios["base"],
+            "range": {case: result["value_per_share"] for case, result in scenarios.items()},
+            "sensitivity": grid, "approved_inputs": fields,
+            "context_id": digest({"ticker": ticker, "inputs": fields, "approved": True}),
+            "note": "Five-year standardized operating FCFF; analyst-approved inputs, not a three-statement model."}
+
+
+def _funded_trade(before: dict[str, float], ticker: str, target: float,
+                  method: str, funding: tuple[str, ...], tickers: tuple[str, ...]) -> dict[str, float]:
+    if not 0 <= target <= 1:
+        raise ValueError("Target allocation must be 0–100%.")
+    before = {t: float(before.get(t, 0.0)) for t in tickers}
+    weight_vector(before, tickers)
+    if ticker not in tickers:
+        raise ValueError("Selected security needs aligned price observations.")
+    delta = target - before[ticker]
+    if abs(delta) < 1e-10:
+        return before
+    available = ([t for t in tickers if t != ticker and before[t] > 0]
+                 if method == "proportional" else list(funding))
+    if not available or len(set(available)) != len(available) or ticker in available or not set(available).issubset(tickers):
+        raise ValueError("Select valid, distinct funding holdings.")
+    denominator = sum(before[t] for t in available)
+    if denominator <= 0:
+        raise ValueError("Funding holdings have no allocation to rebalance.")
+    after = before.copy()
+    after[ticker] = target
+    for t in available:
+        after[t] -= delta * before[t] / denominator
+    weight_vector(after, tickers)
+    return after
+
+
+def _contribution(before: dict[str, float], ticker: str, target: float,
+                  capital: float, tickers: tuple[str, ...]) -> tuple[dict[str, float], float]:
+    w = before.get(ticker, 0.0)
+    if not w < target < 1:
+        raise ValueError("Additional capital can only increase a position to less than 100%.")
+    contribution = capital * (target - w) / (1 - target)
+    new_capital = capital + contribution
+    after = {t: before.get(t, 0.0) * capital / new_capital for t in tickers}
+    after[ticker] += contribution / new_capital
+    weight_vector(after, tickers)
+    return after, contribution
+
+
+def _score(gates: dict, change: dict) -> dict:
+    criteria = {"fundamental": 25, "mandate": 25, "data_integrity": 15,
+                "ai_evidence": 10, "implementation_hold": 10,
+                "portfolio_impact": 10, "diversification": 5}
+    details = {}
+    for name, points in criteria.items():
+        if name == "diversification":
+            passed = change["proposed"]["herfindahl_concentration"] <= change["original"]["herfindahl_concentration"] + 1e-10
+        else:
+            status = gates["gates"][name]
+            passed = status == "PASS" or status.startswith("N/A") or status.startswith("INFO")
+        details[name] = {"points": points if passed else 0, "possible": points,
+                         "status": "met" if passed else "not met"}
+    score = sum(item["points"] for item in details.values())
+    return {"value": score, "out_of": 100, "criteria": details,
+            "label": "Transparent review-readiness score, not a probability of success",
+            "mandatory_override": gates["candidate_status"] != "ELIGIBLE FOR HUMAN REVIEW"}
+
+
+def simulate(payload: dict) -> dict:
+    mode = str(payload.get("mode", "Demo"))
+    ticker = validate_ticker(str(payload.get("ticker", "IBM")))
+    target = float(payload.get("target_weight", 0.05))
+    method = str(payload.get("funding_method", "selected"))
+    if method not in {"selected", "proportional", "contribution"}:
+        raise ValueError("Choose selected funding, proportional funding or additional capital.")
+    if mode == "Demo":
+        if ticker != "IBM":
+            raise ValueError("Demo simulation uses IBM; use Live for another security.")
+        estimates, metadata = load_demo_moments()
+        mandate = original_mandate(_profile(payload.get("profile", {}))["capital"])
+        before = {**payload.get("weights", project2.STUDENT_PROPOSED), "IBM": 0.0}
+        history = None
+        source = metadata["source"] + " derived moments; retrieved " + metadata["retrieved_at"]
+        valuation = demo_ibm_sensitivity(float(payload.get("wacc_shift_points", 0)),
+                                          float(payload.get("terminal_growth_percent", 2.5)))
+        valuation_gate = {"ticker": "IBM", "as_of": valuation["as_of"],
+                          "reference_price": valuation["reference_price"],
+                          "value_per_share": valuation["value_per_share"],
+                          "margin_of_safety": valuation["margin_of_safety"]}
+        type_verified = True
+    elif mode == "Live":
+        before = {validate_ticker(t): float(w) for t, w in payload.get("weights", {}).items()}
+        all_tickers = tuple(dict.fromkeys([*before, ticker,
+                                           validate_ticker(str(payload.get("benchmark", "VTI")))]))
+        market = history_for(all_tickers, provider=str(payload.get("provider", "auto")))
+        history = market["history"]
+        estimates = estimate(history)
+        eligible = tuple(dict.fromkeys([*before, ticker]))
+        mandate = _mandate({**payload, "eligible": eligible}, estimates.tickers)
+        source = f"{history.source}; {estimates.observation_start}–{estimates.observation_end}; retrieved {history.retrieved_at}"
+        valuation_record = payload.get("valuation")
+        valuation_gate = valuation_record.get("valuation") if isinstance(valuation_record, dict) and valuation_record.get("ticker") == ticker else None
+        classification = _verified_type(ticker)
+        type_verified = classification in {"Stock", "ETF"}
+    else:
+        raise ValueError("Unknown operating mode.")
+    tickers = estimates.tickers
+    before = {t: float(before.get(t, 0.0)) for t in tickers}
+    weight_vector(before, tickers)
+    selected = tuple(validate_ticker(t) for t in payload.get("funding_tickers", ["VTI"]))
+    contribution = 0.0
+    if method == "contribution" and target > before[ticker] + 1e-10:
+        after, contribution = _contribution(before, ticker, target, mandate.capital, tickers)
+        original = assess(before, estimates, mandate)
+        proposed = assess(after, estimates, replace(mandate, capital=mandate.capital + contribution))
+        cost_bps = float(payload.get("transaction_cost_bps", 0))
+        comparison = {"original": original, "proposed": proposed,
+            "annual_return_change": proposed["verdict"]["annual_return"] - original["verdict"]["annual_return"],
+            "annual_volatility_change": proposed["verdict"]["annual_volatility"] - original["verdict"]["annual_volatility"],
+            "drawdown_change": None if proposed["maximum_drawdown"] is None else proposed["maximum_drawdown"] - original["maximum_drawdown"],
+            "turnover": {"total_traded": contribution / (mandate.capital + contribution),
+                         "cost_fraction": contribution / (mandate.capital + contribution) * cost_bps / 10000,
+                         "illustrative_dollar_cost": contribution * cost_bps / 10000},
+            "capital": mandate.capital, "issuer_lookthrough": "Direct weights only; ETF issuer overlap unverified."}
+    elif method == "contribution":
+        if target < before[ticker] - 1e-10:
+            raise ValueError("Additional capital cannot reduce an existing allocation; choose a reallocation method.")
+        after = before.copy()
+        comparison = compare_allocation(before, after, estimates, mandate, float(payload.get("transaction_cost_bps", 0)))
+    else:
+        after = _funded_trade(before, ticker, target, method, selected, tickers)
+        comparison = compare_allocation(before, after, estimates, mandate, float(payload.get("transaction_cost_bps", 0)))
+    if (mode == "Demo" and method == "selected" and selected == ("VTI",) and
+            all(abs(before[t] - project2.STUDENT_PROPOSED[t]) < 1e-10 for t in project2.TICKERS) and
+            round(target * 100) in (0, 5, 10) and abs(target * 100 - round(target * 100)) < 1e-9):
+        exact = metadata["scenario_results"][str(round(target * 100))]
+        comparison["original"]["maximum_drawdown"] = metadata["scenario_results"]["0"]["maximum_drawdown"]
+        comparison["proposed"]["maximum_drawdown"] = exact["maximum_drawdown"]
+        comparison["drawdown_change"] = exact["maximum_drawdown"] - metadata["scenario_results"]["0"]["maximum_drawdown"]
+    is_stock = (ticker == "IBM") if mode == "Demo" else _verified_type(ticker) != "ETF"
+    case_id = digest({"mode": mode, "ticker": ticker, "before": before, "after": after,
+                      "method": method, "contribution": contribution, "source": source,
+                      "valuation": valuation_gate, "constraints": payload.get("constraints"),
+                      "sample": digest(history.prices.to_csv()) if history is not None else metadata["source_csv_sha256_private"]})
+    ai_record = payload.get("ai_review") or {}
+    ai_status = _review_status(ai_record, case_id, ticker, mode)
+    if mode == "Demo":
+        evidence = EvidenceStatus(date(2026, 12, 1), date(2026, 9, 1), date(2026, 9, 1),
+                                  True, "REVIEW HOLD", ai_status, 231.40,
+                                  asset_type_verified=True, system_validated=False)
+    else:
+        valuation_date = date.fromisoformat(valuation_gate["as_of"]) if valuation_gate else None
+        price_date = (date.fromisoformat(payload["valuation"]["reference_price_as_of"])
+                      if valuation_gate and payload.get("valuation", {}).get("reference_price_as_of") else None)
+        evidence = EvidenceStatus(date.today(), valuation_date, price_date,
+                                  bool(payload.get("data_attested", False)), None, ai_status,
+                                  valuation_gate["reference_price"] if valuation_gate else None,
+                                  asset_type_verified=type_verified, system_validated=False,
+                                  max_staleness_days=int(payload.get("max_age_days", 7)))
+    policy = DecisionPolicy(float(payload.get("minimum_margin_of_safety", 20)) / 100,
+                            transaction_cost_basis_points=float(payload.get("transaction_cost_bps", 0)))
+    gates = decision_gates(comparison, mandate, policy, evidence, estimates,
+                           valuation_gate, ticker, is_stock)
+    score = _score(gates, comparison)
+    return {"case_id": case_id, "mode": mode, "ticker": ticker,
+            "funding_method": method, "contribution": contribution,
+            "capital_before": mandate.capital, "capital_after": mandate.capital + contribution,
+            "before": _summary(comparison["original"], history),
+            "after": _summary(comparison["proposed"], history),
+            "delta": {"annual_return": comparison["annual_return_change"],
+                      "volatility": comparison["annual_volatility_change"],
+                      "drawdown": comparison["drawdown_change"]},
+            "turnover": comparison["turnover"], "score": score,
+            "gates": gates, "valuation": valuation_gate,
+            "source": source, "ai_review_status": ai_status,
+            "recommendation": "Human review may proceed" if gates["candidate_status"] == "ELIGIBLE FOR HUMAN REVIEW" else "Watch/defer pending failed gates",
+            "system_use": gates["system_use_posture"],
+            "risk_notes": ["Historical arithmetic returns are not forward forecasts.",
+                           "ETF issuer look-through is unverified.",
+                           "Demo IBM is a hypothetical mandate amendment with REVIEW HOLD."] if mode == "Demo" else
+                          ["Historical arithmetic returns are not forward forecasts.",
+                           "Classification, source dates and analyst assumptions require review."],
+            "alternative": "Use an eligible ETF or seek a formally approved mandate amendment." if mode == "Demo" else
+                           "Reduce target size, use eligible securities or revise approved constraints and recalculate."}
+
+
+def _review_status(record: dict, case_id: str, ticker: str, mode: str) -> str:
+    if mode == "Demo" or not isinstance(record, dict) or record.get("context_id") != case_id:
+        return "pending"
+    if record.get("role") != "equity_research" or record.get("origin") not in {"api", "manual"}:
+        return "pending"
+    try:
+        source = _cached_sec(ticker)
+        report = annual_sec_operating_inputs(source, available_by=date.today())
+        evidence = _sec_evidence(ticker, report)
+        if evidence != record.get("evidence"):
+            return "pending"
+        verified = validate_response(record["response"], role="equity_research", evidence=evidence,
+                                     eligible_tickers={ticker})
+        material = [finding for finding in verified["findings"] if finding["material"]]
+        dispositions = record.get("dispositions", [])
+        if not material or len(dispositions) != len(material):
+            return "pending"
+        if any(item.get("choice") not in {"accepted", "qualified", "corrected", "rejected"} or
+               (item.get("choice") != "accepted" and not str(item.get("note", "")).strip()) for item in dispositions):
+            return "pending"
+        return "unsupported" if any(item["choice"] == "rejected" for item in dispositions) else "accepted"
+    except (AIError, ValueError, DataProviderError, KeyError, OSError, __import__("requests").RequestException):
+        return "pending"
+
+
+def ai_interaction(payload: dict) -> dict:
+    mode = str(payload.get("mode", "Demo"))
+    action = str(payload.get("action", "research"))
+    ticker = validate_ticker(str(payload.get("ticker", "IBM")))
+    if mode == "Demo":
+        if ticker != "IBM":
+            raise ValueError("Recorded Demo research covers IBM only.")
+        return {"kind": "recorded_historical", "record": research_lookup("IBM", mode="Demo")["recorded_ai"],
+                "status": "Historical automated validation only; student disposition pending."}
+    if mode != "Live" or action not in {"research", "explain", "scenario"}:
+        raise ValueError("Choose a supported Live AI action.")
+    research = research_lookup(ticker, mode="Live")
+    evidence = research.get("evidence")
+    if not evidence:
+        raise ValueError("Dated SEC evidence is unavailable; AI cannot perform a source-grounded review.")
+    question = {"research": f"Identify material risks, contradictory evidence and valuation assumptions requiring review for {ticker}. Cite supplied SEC facts only. Do not decide an investment.",
+                "explain": f"Explain the supplied financial context for {ticker} without changing metrics or decision gates.",
+                "scenario": f"Suggest a qualitative scenario to test for {ticker}; cite only supplied evidence, no invented performance."}[action]
+    role = "equity_research" if action == "research" else "synthesis"
+    calculated = payload.get("calculated") if isinstance(payload.get("calculated"), dict) else {}
+    prompt = make_prompt(role, question=question, evidence=evidence, calculated=calculated)
+    context = str(payload.get("case_id", "")) or context_fingerprint({
+        "mode": "Live", "ticker": ticker, "action": action,
+        "source": digest(evidence), "calculated": calculated,
+        "valuation": payload.get("valuation_context"), "portfolio": payload.get("portfolio_context")})
+    if payload.get("preview_only") is True:
+        return {"kind": "prompt_preview", "prompt": prompt, "evidence": evidence,
+                "context_id": context, "note": "No AI call was made."}
+    manual = payload.get("manual_response")
+    if manual is None:
+        model = _ai_model()
+        raw = call_purdue(prompt, model)
+        origin = "api"
+    else:
+        if payload.get("manual_prompt") != prompt:
+            raise ValueError("The pasted response must be validated against the exact current displayed prompt.")
+        model = str(payload.get("manual_model", "")).strip()
+        if not model:
+            raise ValueError("Identify the actual AI tool and exposed model/version for manual fallback.")
+        raw = str(manual)
+        origin = "manual"
+    result = process_response(prompt, raw, origin=origin, model=model, role=role,
+                              evidence=evidence, eligible_tickers={ticker}, context_id=context)
+    record = _ai_record(result)
+    record.update({"role": role, "action": action, "ticker": ticker, "evidence": evidence,
+                   "dispositions": [], "source": research.get("annual_report", {}).get("source") if research.get("annual_report") else None})
+    return {"kind": "validated_response", "record": record,
+            "status": "Automated checks passed; human disposition remains pending."}
+
+
+def connection_tests() -> dict:
+    """Explicit user-triggered checks; no credential or request URL in output."""
+    flags = connection_flags()
+    results = {}
+    for name, configured, check in (
+        ("Alpha Vantage", flags["ALPHA_VANTAGE_API_KEY"], lambda: _alpha_cached("overview", "IBM", True)),
+        ("SEC EDGAR", flags["SEC_USER_AGENT"], lambda: _cached_sec("IBM", True)),
+        ("Purdue GenAI Studio", flags["GENAI_API_KEY"], _ai_model)):
+        if not configured:
+            results[name] = {"ok": False, "message": "Not configured; Demo remains available."}
+            continue
+        try:
+            check()
+            results[name] = {"ok": True, "message": "Live connection succeeded."}
+        except Exception as exc:
+            results[name] = {"ok": False, "message": f"Connection unavailable ({type(exc).__name__}); retry later or use Demo."}
+    return results

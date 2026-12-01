@@ -1,4 +1,4 @@
-# Requirements tracker — Phase 03 (2026-12-01)
+# Requirements tracker — Phase 03.1 (2026-12-01)
 
 Governing reference: [student-supplied consolidated transcription](../requirements/capstone-requirements.md), not original instructor files. **Implemented** means code exists; **tested** cites actual checks. Neither means a rubric criterion is fully satisfied. Original Project 2 mandate, 15-year horizon and REVIEW HOLD remain.
 
@@ -6,12 +6,12 @@ Governing reference: [student-supplied consolidated transcription](../requiremen
 
 | ID | Deliverable | Acceptance / evidence | Status |
 | --- | --- | --- | --- |
-| B1 Working app | `app.py`, `workbench/ui.py`, `run.sh`, pinned `requirements.txt`, `.env.example`, README | 80 tests incl. AppTest; localhost HTTP and no-key, proxy-blocked Demo copy via `run.sh`; outside-machine first-time user reproduction still needed | Implemented and locally tested |
+| B1 Working app | `webapp/server.py`, `webapp/static/`, `run.sh`, pinned `requirements.txt`, `.env.example`, README; Streamlit backup | 88 Python tests, seven-route DOM smoke, local HTTP 200, no-key proxy-blocked Demo copy; browser visual and outside-machine reproduction pending | Implemented and locally tested |
 | B2 Material integration and reuse | Original `model/`, `portfolio_engine.py`, `workbench/portfolio.py`, `dcf.py`, `decision.py`; [audit](repository-audit.md) | Original outputs unchanged; 0/5/10 IBM funded from VTI on same sample; DCF margin-of-safety enters investment eligibility | Implemented and tested; actionable case blocked |
-| B3 Load-bearing GenAI | `workbench/ai.py:call_purdue`, `validate_response`, `process_response`; `workbench/ui.py:live_ai_panel`; [actual IBM record](../output/ai-ibm-research.json) | Actual Purdue model discovery and two response attempts; first rejected, second passed automated source checks; student challenge/disposition pending | Implemented and API-tested; human evidence pending |
+| B3 Load-bearing GenAI | `workbench/ai.py:call_purdue`, `validate_response`; `webapp/service.py:propose_portfolio` and `ai_interaction`; [actual IBM record](../output/ai-ibm-research.json) | Actual IBM source-grounded calls and 2026-12-01 Live strategist call selecting VTI/VXUS/IWM with Python allocation; prompt/response exports; student challenge/disposition pending | Implemented and API-tested; human evidence pending |
 | B4 Locked Changed-Input Record | Student AI-off prediction, pre-run commit, AI-off execution and reconciliation | Verify exact inputs/units, predicted/actual outputs and decision effects, pre-run commit order | **Student-owned; untouched** |
 | B5 Cross-component test | `tests/test_workbench.py`, `test_phase03.py` | Favorable DCF cannot override mandate/hold; stale/mismatched valuation and source context block; same-sample comparison | Implemented and fixture-tested |
-| B6 Two recommendations | Investment Lab report export; future student decision memo | Separate student investment action and system-use fields, conditions/triggers and committee ask | UI implemented; final student judgment pending |
+| B6 Two recommendations | Simulation report export; future student decision memo | Separate student investment action and system-use fields, conditions/triggers and committee ask | UI implemented; final student judgment pending |
 | B7 Opening disclosures | README; future memo, launch post and three videos | First lines name actual AI tools/purposes, student ownership and educational/not-advice status | README updated; remaining deliverables pending |
 
 ## Six rubric criteria — target 400/400, no point estimate yet
@@ -19,10 +19,10 @@ Governing reference: [student-supplied consolidated transcription](../requiremen
 | Criterion | Points | Concrete deliverables and validation evidence | Status |
 | --- | ---: | --- | --- |
 | Problem/decision usefulness | 60 | README, mandate and two-part Investment Lab report; explicit committee action/conditions in future memo | Workflow implemented; final ask pending |
-| Data integrity/traceability | 60 | `workbench/data.py`, frozen provenance, [derived moments](../data/demo-derived-moments.json), SEC annual accession/period checks, retrieval/observation date labels and provider-rights boundary | Actual Alpha/SEC retrieval and alignment tested; point-in-time IBM refresh and final license review pending |
-| Financial soundness/judgment | 80 | IBM model/regression, standard FCFF, portfolio engine, explicit caps, same-sample 0/5/10, scenario/bridge/decision gates | 80 tests, original values and illustrative IBM figures; policy approval/current valuation pending |
-| Technical usability | 60 | Four-workspace Streamlit UI, Demo offline, Live provider handling, `run.sh`, README, `.env` isolation | AppTest and local HTTP launch; browser visual inspection and independent grader run pending |
-| Validation/reproducibility | 100 | 80 tests, [validation record](validation-and-ai-use.md), [visible output](../output/reference-case.md), API response rejection/retry, future student AI-off record/challenge | Partial; high-weight student and independent evidence pending |
+| Data integrity/traceability | 60 | `workbench/data.py`, `webapp/market.py`, private bounded cache, frozen provenance, [derived moments](../data/demo-derived-moments.json), SEC accession/period checks and provider-rights boundary | Actual Alpha/SEC retrieval and alignment tested; point-in-time IBM refresh and final license review pending |
+| Financial soundness/judgment | 80 | IBM model/regression, standard FCFF, portfolio engine, explicit caps, same-sample 0/5/10, scenario/bridge/decision gates | 88 tests, original values and illustrative IBM figures; policy approval/current valuation pending |
+| Technical usability | 60 | Five-page browser UI, offline Demo, optional Live, local `run.sh`, README, `.env` isolation; Streamlit backup | DOM harness, local HTTP, clean no-key Demo; actual browser visual and independent grader run pending |
+| Validation/reproducibility | 100 | 88 tests, [validation record](validation-and-ai-use.md), [visible output](../output/reference-case.md), API response rejection/retry, future student AI-off record/challenge | Partial; high-weight student and independent evidence pending |
 | Communication | 40 | README, output, source/prompt record; future Markdown memo, launch-post, 14-row manifest, three videos/transcripts | Partial; submission package pending |
 | **Total** | **400** | Full-credit objective across all criteria | **Not yet satisfied** |
 
