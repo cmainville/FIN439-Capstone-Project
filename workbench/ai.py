@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
+import hashlib
 import json
 import os
 import re
@@ -28,6 +29,14 @@ class AIResult:
     model: str
     validated: dict
     interaction_utc: str
+    context_id: str = ""
+
+
+def context_fingerprint(context: dict) -> str:
+    """Bind a review to ticker, dated evidence, financial case and operating mode."""
+    if not context or not context.get("ticker") or not context.get("mode"):
+        raise ValueError("AI context needs ticker and mode.")
+    return hashlib.sha256(json.dumps(context, sort_keys=True, default=str).encode()).hexdigest()
 
 
 def api_key() -> str | None:
@@ -114,8 +123,8 @@ def validate_response(raw: str, *, role: str, evidence: dict[str, str],
         if role == "strategist" and finding.get("kind") not in {"rationale", "risk"}:
             raise AIError("Strategist findings need rationale or risk kind.")
         numbers = set(re.findall(r"(?<![A-Za-z])[-+]?\d+(?:\.\d+)?%?", claim))
-        if not numbers.issubset(set(re.findall(r"(?<![A-Za-z])[-+]?\d+(?:\.\d+)?%?", excerpt))):
-            raise AIError("Numerical claim is not in its cited excerpt.")
+        if not numbers.issubset(set(re.findall(r"(?<![A-Za-z])[-+]?\d+(?:\.\d+)?%?", evidence[source_id]))):
+            raise AIError("Numerical claim is not in its cited source text.")
         verified.append({"claim": claim, "evidence_id": source_id, "excerpt": excerpt,
                          "material": finding["material"], "kind": finding.get("kind", "research"),
                          "disposition": "pending"})
@@ -137,9 +146,10 @@ def validate_response(raw: str, *, role: str, evidence: dict[str, str],
 
 
 def process_response(prompt: str, raw: str, *, origin: str, model: str, role: str,
-                     evidence: dict[str, str], eligible_tickers: set[str] | None = None) -> AIResult:
+                     evidence: dict[str, str], eligible_tickers: set[str] | None = None,
+                     context_id: str = "") -> AIResult:
     if origin not in {"api", "manual"}:
         raise ValueError("Origin must identify an actual API or manual response.")
     return AIResult(prompt, raw, origin, model,
                     validate_response(raw, role=role, evidence=evidence, eligible_tickers=eligible_tickers),
-                    datetime.now(timezone.utc).isoformat())
+                    datetime.now(timezone.utc).isoformat(), context_id)

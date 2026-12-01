@@ -1,0 +1,128 @@
+{
+  "kind": "derived_analytical_moments_no_raw_prices",
+  "source": "Alpha Vantage TIME_SERIES_MONTHLY_ADJUSTED",
+  "retrieved_at": "2026-12-01",
+  "observation_start": "2021-10-31",
+  "observation_end": "2026-09-30",
+  "observation_count": 59,
+  "adjustment": "monthly adjusted close; simple monthly returns; annual arithmetic mean and sample covariance multiplied by 12",
+  "currency": "USD assumed for six US-listed securities; verify provider classification independently",
+  "tickers": [
+    "VTI",
+    "VXUS",
+    "XLE",
+    "IWM",
+    "IAU",
+    "IBM"
+  ],
+  "annual_returns": [
+    0.12000423079039466,
+    0.09706474651799213,
+    0.22410812898047971,
+    0.07443210556998996,
+    0.18542945733398258,
+    0.21134754938717454
+  ],
+  "annual_covariance": [
+    [
+      0.025172163355573363,
+      0.019437150222248387,
+      0.011291865924784136,
+      0.029429777636911795,
+      0.004495612792493416,
+      0.019553445536847902
+    ],
+    [
+      0.019437150222248387,
+      0.023317372786729077,
+      0.010763512542915037,
+      0.02317872388577051,
+      0.012656408224020359,
+      0.01386829630989396
+    ],
+    [
+      0.011291865924784136,
+      0.010763512542915037,
+      0.06746950622628721,
+      0.01793377979048572,
+      0.004456293643939256,
+      0.002924109755613473
+    ],
+    [
+      0.029429777636911795,
+      0.02317872388577051,
+      0.01793377979048572,
+      0.044169272061005925,
+      0.004405430970043082,
+      0.021361154485086575
+    ],
+    [
+      0.004495612792493416,
+      0.012656408224020359,
+      0.004456293643939256,
+      0.004405430970043082,
+      0.030090133317747465,
+      0.005246064468220477
+    ],
+    [
+      0.019553445536847902,
+      0.01386829630989396,
+      0.002924109755613473,
+      0.021361154485086575,
+      0.005246064468220477,
+      0.09687924982858756
+    ]
+  ],
+  "source_csv_sha256_private": "12ee50be200665b06159589db2c9f0dc3df3e04710a0e4de121cbd0dca0ed16b",
+  "scenario_results": {
+    "0": {
+      "weights": {
+        "VTI": 0.4,
+        "VXUS": 0.25,
+        "XLE": 0.15,
+        "IWM": 0.05,
+        "IAU": 0.15,
+        "IBM": 0.0
+      },
+      "annual_arithmetic_return": 0.13742012217132474,
+      "annualized_volatility": 0.1327444881417103,
+      "maximum_drawdown": -0.17219692695401467,
+      "herfindahl_concentration": 0.27,
+      "turnover_from_D": 0.0,
+      "mandate_pass": true
+    },
+    "5": {
+      "weights": {
+        "VTI": 0.35000000000000003,
+        "VXUS": 0.25,
+        "XLE": 0.15,
+        "IWM": 0.05,
+        "IAU": 0.15,
+        "IBM": 0.05
+      },
+      "annual_arithmetic_return": 0.14198728810116373,
+      "annualized_volatility": 0.13156704638153954,
+      "maximum_drawdown": -0.16466912051626925,
+      "herfindahl_concentration": 0.23500000000000001,
+      "turnover_from_D": 0.09999999999999999,
+      "mandate_pass": false
+    },
+    "10": {
+      "weights": {
+        "VTI": 0.30000000000000004,
+        "VXUS": 0.25,
+        "XLE": 0.15,
+        "IWM": 0.05,
+        "IAU": 0.15,
+        "IBM": 0.1
+      },
+      "annual_arithmetic_return": 0.14655445403100273,
+      "annualized_volatility": 0.13195983807837902,
+      "maximum_drawdown": -0.1571897665669485,
+      "herfindahl_concentration": 0.21000000000000002,
+      "turnover_from_D": 0.19999999999999998,
+      "mandate_pass": false
+    }
+  },
+  "limits": "Derived model statistics only, no vendor price observations. Historical/revised retrieval is not a point-in-time September 2026 snapshot; arbitrary-weight drawdown cannot be reconstructed offline."
+}

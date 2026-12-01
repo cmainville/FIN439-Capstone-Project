@@ -102,6 +102,8 @@ class PortfolioEstimates:
     source: str
     retrieved_at: date
     hypothetical_stress: bool = False
+    historical_path_available: bool = True
+    observation_count: int | None = None
 
 
 def estimate(history: PriceHistory) -> PortfolioEstimates:
@@ -166,7 +168,7 @@ def assess(weights: dict[str, float], estimates: PortfolioEstimates,
     verdict = mandate_verdict(weights, estimates, mandate)
     wealth = None
     drawdown = None
-    if not estimates.hypothetical_stress:
+    if not estimates.hypothetical_stress and estimates.historical_path_available:
         monthly = estimates.monthly_returns.to_numpy(dtype=float) @ vector
         if (monthly <= -1).any():
             raise ValueError("Historical portfolio return is at or below -100%.")
@@ -193,7 +195,8 @@ def assess(weights: dict[str, float], estimates: PortfolioEstimates,
             "largest_position": (largest[0], float(largest[1])), "benchmark": benchmark,
             "sample": {"start": estimates.observation_start.isoformat(),
                        "end": estimates.observation_end.isoformat(),
-                       "returns": len(estimates.monthly_returns), "source": estimates.source}}
+                       "returns": estimates.observation_count if estimates.observation_count is not None else len(estimates.monthly_returns),
+                       "source": estimates.source}}
 
 
 def optimize_min_volatility(estimates: PortfolioEstimates, mandate: InvestorMandate) -> dict:
@@ -257,7 +260,8 @@ def stress_estimates(estimates: PortfolioEstimates,
     return PortfolioEstimates(estimates.tickers, mu, covariance, estimates.correlations.copy(),
                               estimates.monthly_returns, estimates.observation_start,
                               estimates.observation_end, estimates.source + " | hypothetical stress",
-                              estimates.retrieved_at, True)
+                              estimates.retrieved_at, True, estimates.historical_path_available,
+                              estimates.observation_count)
 
 
 def turnover_cost(before: dict[str, float], after: dict[str, float],

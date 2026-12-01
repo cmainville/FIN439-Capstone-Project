@@ -137,30 +137,35 @@ class NavigationTests(unittest.TestCase):
         from streamlit.testing.v1 import AppTest
         app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=20).run()
         self.assertEqual(len(app.exception), 0)
-        app.sidebar.radio[1].set_value("Investor Profile").run()
-        app.number_input[0].set_value(250000.0).run()
-        app.sidebar.radio[1].set_value("Portfolio Analytics").run()
-        app.sidebar.radio[1].set_value("Investor Profile").run()
-        self.assertEqual(app.number_input[0].value, 250000.0)
-        self.assertEqual(len(app.exception), 0)
-        app.button[0].click().run()
-        self.assertEqual(app.session_state["capital"], 100000.0)
-        self.assertEqual(app.session_state["mode"], "Example")
-        app.sidebar.radio[1].set_value("Equity Research").run()
-        next(x for x in app.text_area if x.key == "research_text").set_value("Dated filing excerpt").run()
+        app.sidebar.radio[1].set_value("Portfolio").run()
+        next(x for x in app.number_input if x.key == "demo_capital").set_value(250000.0).run()
         app.sidebar.radio[1].set_value("Overview").run()
-        app.sidebar.radio[1].set_value("Equity Research").run()
-        self.assertEqual(next(x for x in app.text_area if x.key == "research_text").value,
+        app.sidebar.radio[1].set_value("Portfolio").run()
+        self.assertEqual(next(x for x in app.number_input if x.key == "demo_capital").value, 250000.0)
+        self.assertEqual(len(app.exception), 0)
+        self.assertEqual(app.session_state["mode"], "Demo")
+        app.sidebar.radio[0].set_value("Live").run()
+        app.sidebar.radio[1].set_value("Research").run()
+        next(x for x in app.text_area if x.key == "live_research_text").set_value("Dated filing excerpt").run()
+        app.sidebar.radio[1].set_value("Overview").run()
+        app.sidebar.radio[1].set_value("Research").run()
+        self.assertEqual(next(x for x in app.text_area if x.key == "live_research_text").value,
                          "Dated filing excerpt")
+        app.sidebar.radio[0].set_value("Demo").run()
+        app.sidebar.radio[1].set_value("Portfolio").run()
+        self.assertEqual(next(x for x in app.number_input if x.key == "demo_capital").value, 250000.0)
 
     def test_all_screens_render_without_credentials(self):
         from streamlit.testing.v1 import AppTest
-        with patch.dict(os.environ, {}, clear=True):
+        with patch.dict(os.environ, {}, clear=True), patch("workbench.ui.load_local_env"), \
+             patch("workbench.config.load_local_env"):
             app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=20).run()
-            for screen in ("Investor Profile", "Portfolio Builder", "Portfolio Analytics",
-                           "Equity Research", "Investment Simulator", "Decision Report", "Data and Methodology"):
+            for screen in ("Portfolio", "Research", "Investment Lab", "Overview"):
                 app.sidebar.radio[1].set_value(screen).run()
                 self.assertEqual(len(app.exception), 0, screen)
+            for page in ("Settings", "Data and Methodology"):
+                app.sidebar.radio[2].set_value(page).run()
+                self.assertEqual(len(app.exception), 0, page)
 
 
 if __name__ == "__main__":

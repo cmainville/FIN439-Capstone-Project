@@ -4,13 +4,53 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 import re
+import time
 
 import pandas as pd
+import requests
 
 from .portfolio import PriceHistory
 
 
 TICKER = re.compile(r"^[A-Z][A-Z0-9.\-]{0,9}$")
+
+
+class DataProviderError(RuntimeError):
+    """Provider error with no credential-bearing URL or response body."""
+
+
+def _alpha_json(function: str, ticker: str, key: str, *, session=requests,
+                timeout: int = 25, retries: int = 2) -> dict:
+    if not key:
+        raise DataProviderError("Alpha Vantage key is unavailable.")
+    if function not in {"TIME_SERIES_MONTHLY_ADJUSTED", "OVERVIEW", "GLOBAL_QUOTE"}:
+        raise ValueError("Unsupported Alpha Vantage function.")
+    for attempt in range(retries + 1):
+        try:
+            response = session.get("https://www.alphavantage.co/query",
+                                   params={"function": function, "symbol": ticker, "apikey": key},
+                                   timeout=timeout)
+            if response.status_code == 429 or response.status_code >= 500:
+                if attempt < retries:
+                    time.sleep(min(2 ** attempt, 2))
+                    continue
+                raise DataProviderError("Alpha Vantage is rate limited or temporarily unavailable.")
+            response.raise_for_status()
+            body = response.json()
+            if not isinstance(body, dict):
+                raise DataProviderError("Alpha Vantage returned malformed JSON.")
+            if "Note" in body or "Information" in body:
+                raise DataProviderError("Alpha Vantage limit or entitlement message; check plan and retry later.")
+            if "Error Message" in body:
+                raise DataProviderError(f"Alpha Vantage does not recognize {ticker} for {function}.")
+            return body
+        except DataProviderError:
+            raise
+        except (requests.RequestException, ValueError) as exc:
+            if attempt == retries:
+                raise DataProviderError(f"Alpha Vantage connection failed ({type(exc).__name__}).") from None
+            time.sleep(min(2 ** attempt, 2))
+    raise DataProviderError("Alpha Vantage request failed.")
 
 
 def validate_ticker(value: str) -> str:
@@ -70,6 +110,113 @@ def align_daily_adjusted(daily: dict[str, pd.Series], *, source: str,
                                  "Secondary adjusted daily prices; final trading close per completed month. "
                                  "Common months only; no filling. Historical revisions are possible.")
     return history, provenance
+
+
+def align_monthly_adjusted(monthly: dict[str, pd.Series], *, source: str,
+                           retrieved_at: date, currency: str = "USD") -> tuple[PriceHistory, PriceProvenance]:
+    if not monthly:
+        raise ValueError("At least one monthly adjusted series is required.")
+    series = {}
+    counts = {}
+    last_dates = {}
+    last_complete = pd.Timestamp(retrieved_at).to_period("M") - 1
+    for raw_ticker, raw in monthly.items():
+        ticker = validate_ticker(raw_ticker)
+        if ticker in series or not isinstance(raw.index, pd.DatetimeIndex) or raw.index.has_duplicates:
+            raise ValueError("Monthly series need unique tickers and dates.")
+        s = raw.sort_index()
+        if s.index.to_period("M").has_duplicates:
+            raise ValueError("More than one monthly observation per ticker/month.")
+        s = pd.to_numeric(s, errors="raise")
+        s = s[s.index.to_period("M") <= last_complete]
+        if s.empty or s.isna().any() or (s <= 0).any():
+            raise ValueError(f"Incomplete or invalid adjusted monthly prices for {ticker}.")
+        last_dates[ticker] = s.index[-1].date().isoformat()
+        s.index = s.index.to_period("M").to_timestamp("M")
+        series[ticker] = s
+        counts[ticker] = len(s)
+    aligned = pd.concat(series, axis=1, join="inner").sort_index()
+    history = PriceHistory(aligned, source, retrieved_at,
+                           {ticker: currency for ticker in aligned.columns})
+    return history, PriceProvenance(source, retrieved_at, last_dates, counts, len(aligned),
+                                    {t: n - len(aligned) for t, n in counts.items()},
+                                    "Provider monthly adjusted close; common completed months only, no filling. "
+                                    "Historical revisions possible; currency must be independently checked.")
+
+
+def fetch_alpha_monthly_adjusted(tickers: tuple[str, ...], key: str, *,
+                                 retrieved_at: date, start: date | None = None,
+                                 end: date | None = None, session=requests,
+                                 pause_seconds: float = 12.0) -> tuple[PriceHistory, PriceProvenance, dict]:
+    """Alpha Vantage monthly adjusted close; reference prices are unadjusted closes."""
+    clean = tuple(validate_ticker(t) for t in tickers)
+    if not clean or len(set(clean)) != len(clean):
+        raise ValueError("Unique tickers are required.")
+    monthly, references = {}, {}
+    for position, ticker in enumerate(clean):
+        if position and pause_seconds:
+            time.sleep(pause_seconds)
+        try:
+            body = _alpha_json("TIME_SERIES_MONTHLY_ADJUSTED", ticker, key, session=session)
+        except DataProviderError as exc:
+            raise DataProviderError(f"{ticker}: {exc}") from None
+        data = body.get("Monthly Adjusted Time Series")
+        if not isinstance(data, dict) or not data:
+            raise DataProviderError(f"Monthly adjusted series unavailable for {ticker} under this entitlement.")
+        try:
+            rows = [(pd.Timestamp(day), float(values["5. adjusted close"]),
+                     float(values["4. close"])) for day, values in data.items()]
+        except (KeyError, ValueError, TypeError) as exc:
+            raise DataProviderError(f"Malformed adjusted price fields for {ticker}.") from None
+        rows.sort()
+        if start is not None:
+            rows = [row for row in rows if row[0].date() >= start]
+        if end is not None:
+            rows = [row for row in rows if row[0].date() <= end]
+        if not rows:
+            raise DataProviderError(f"No monthly observations in the requested window for {ticker}.")
+        final_complete = pd.Timestamp(retrieved_at).to_period("M") - 1
+        rows = [row for row in rows if row[0].to_period("M") <= final_complete]
+        if not rows:
+            raise DataProviderError(f"No completed monthly observations for {ticker}.")
+        dates, adjusted, closes = zip(*rows)
+        monthly[ticker] = pd.Series(adjusted, index=pd.DatetimeIndex(dates))
+        references[ticker] = {"price": closes[-1], "as_of": dates[-1].date().isoformat(),
+                              "source": "Alpha Vantage monthly unadjusted close"}
+    history, provenance = align_monthly_adjusted(monthly, source="Alpha Vantage TIME_SERIES_MONTHLY_ADJUSTED",
+                                                  retrieved_at=retrieved_at)
+    return history, provenance, references
+
+
+def fetch_alpha_overview(ticker: str, key: str, *, session=requests) -> dict:
+    ticker = validate_ticker(ticker)
+    body = _alpha_json("OVERVIEW", ticker, key, session=session)
+    if body.get("Symbol", "").upper() != ticker:
+        raise DataProviderError(f"Alpha Vantage overview unavailable for {ticker}.")
+    return {"ticker": ticker, "name": body.get("Name", ""),
+            "description": body.get("Description", ""), "sector": body.get("Sector", ""),
+            "industry": body.get("Industry", ""), "currency": body.get("Currency", ""),
+            "asset_type": body.get("AssetType", ""),
+            "exchange": body.get("Exchange", ""), "source": "Alpha Vantage OVERVIEW",
+            "retrieved_at": date.today().isoformat()}
+
+
+def fetch_alpha_quote(ticker: str, key: str, *, session=requests) -> dict:
+    ticker = validate_ticker(ticker)
+    body = _alpha_json("GLOBAL_QUOTE", ticker, key, session=session)
+    item = body.get("Global Quote", {})
+    try:
+        if item.get("01. symbol", "").upper() != ticker:
+            raise ValueError("symbol mismatch")
+        price = float(item["05. price"])
+        as_of = date.fromisoformat(item["07. latest trading day"])
+        if price <= 0:
+            raise ValueError("nonpositive quote")
+    except (ValueError, TypeError, KeyError):
+        raise DataProviderError(f"Unadjusted reference quote unavailable for {ticker}.") from None
+    return {"ticker": ticker, "price": price, "as_of": as_of.isoformat(),
+            "source": "Alpha Vantage GLOBAL_QUOTE, unadjusted market price",
+            "retrieved_at": date.today().isoformat()}
 
 
 def uploaded_monthly_prices(frame: pd.DataFrame, *, source: str,
@@ -150,3 +297,58 @@ def recent_sec_facts(payload: dict) -> list[dict]:
                 rows.append({"metric": label, "tag": tag, "value": x["val"], "unit": unit,
                              "period_end": x["end"], "filed": x["filed"], "accession": x.get("accn", "")})
     return rows
+
+
+def annual_sec_operating_inputs(payload: dict, *, available_by: date) -> dict:
+    """One 10-K accession and period; only unambiguous reported facts are suggested.
+
+    Forecast growth, WACC, working-capital investment, reference price and
+    operating cash reserve remain analyst inputs.
+    """
+    us = payload.get("facts", {}).get("us-gaap", {})
+    revenue_tags = ("RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues")
+    def candidates(tag: str, unit: str = "USD") -> list[dict]:
+        return [x for x in us.get(tag, {}).get("units", {}).get(unit, [])
+                if x.get("form") == "10-K" and x.get("fp") == "FY" and x.get("accn")
+                and x.get("filed") and x["filed"] <= available_by.isoformat()
+                and x.get("end") and x.get("val") is not None]
+    revenue_items = []
+    revenue_tag = ""
+    for tag in revenue_tags:
+        revenue_items = candidates(tag)
+        if revenue_items:
+            revenue_tag = tag
+            break
+    if not revenue_items:
+        raise ValueError("No filed annual revenue fact available by this analysis date.")
+    anchor = max(revenue_items, key=lambda x: (x["end"], x["filed"]))
+    accession, period_end = anchor["accn"], anchor["end"]
+    if not anchor.get("start"):
+        raise ValueError("Annual revenue must declare a fiscal period start.")
+    def same(tag: str, *, instant: bool = False) -> dict | None:
+        matches = [x for x in candidates(tag) if x["accn"] == accession and x["end"] == period_end
+                   and ((not x.get("start")) if instant else x.get("start") == anchor["start"])]
+        return max(matches, key=lambda x: x.get("start", "")) if matches else None
+    chosen = {"revenue": (anchor, revenue_tag)}
+    mapping = {"operating_income": "OperatingIncomeLoss",
+               "depreciation_amortization": "DepreciationDepletionAndAmortization",
+               "capital_expenditures": "PaymentsToAcquirePropertyPlantAndEquipment",
+               "tax_expense": "IncomeTaxExpenseBenefit",
+               "pretax_income": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"}
+    for label, tag in mapping.items():
+        item = same(tag)
+        if item:
+            chosen[label] = (item, tag)
+    for label, tag in (("cash", "CashAndCashEquivalentsAtCarryingValue"),
+                       ("debt_current", "LongTermDebtCurrent"),
+                       ("debt_noncurrent", "LongTermDebtNoncurrent")):
+        item = same(tag, instant=True)
+        if item:
+            chosen[label] = (item, tag)
+    # These are observed facts, not a complete company-specific forecast.
+    return {"ticker": payload.get("ticker"), "company": payload.get("company"),
+            "period_end": period_end, "filed": anchor["filed"], "accession": accession,
+            "retrieved_at": payload.get("retrieved_at"), "source": payload.get("url"),
+            "unit": "USD", "facts": {name: {"value": item["val"], "tag": tag,
+                                     "start": item.get("start"), "end": item["end"]}
+                                for name, (item, tag) in chosen.items()}}

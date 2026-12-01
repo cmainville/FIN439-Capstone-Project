@@ -1,0 +1,60 @@
+{
+  "kind": "historical_recorded_ai_research",
+  "source_url": "https://www.sec.gov/Archives/edgar/data/51143/000005114326000078/ibm-20260630.htm",
+  "source_filed": "2026-07-23",
+  "source_excerpt_exact": "Total debt $ 61,987 $ 61,260 Financing segment debt (1) $ 13,047 $ 15,093 Non-Financing debt $ 48,940 $ 46,167",
+  "context": {
+    "mode": "Demo",
+    "ticker": "IBM",
+    "valuation_as_of": "2026-09-01",
+    "valuation_base_per_share": 182.28763,
+    "portfolio": "Portfolio D",
+    "weights": {
+      "VTI": 0.4,
+      "VXUS": 0.25,
+      "XLE": 0.15,
+      "IWM": 0.05,
+      "IAU": 0.15
+    },
+    "source_id": "SEC-IBM-2026Q2-10Q-2026-07-23",
+    "source_sha256": "db9c9b21555da4c1b302724a9e4537443ebd67889776b2bd18a4487616607f35"
+  },
+  "context_id": "a5efd7c1fa07f152eaee9e738a79129e5677e3d65c6f02b154f9b4a540c8187e",
+  "attempts": [
+    {
+      "date": "2026-12-01",
+      "origin": "actual Purdue GenAI Studio API",
+      "model": "gpt-oss:120b",
+      "prompt": "Role: equity_research. Find material business risks, contradictory evidence and assumptions needing review. Quote exact supporting excerpts.\nQuestion: For IBM operating FCFF valuation, identify a material business or bridge risk from the supplied filing excerpt. Stay within the evidence, quote exact text, and leave tickers empty.\nReturn JSON only: {\"findings\":[{\"kind\":\"rationale or risk\",\"claim\":\"...\",\"evidence_id\":\"...\",\"excerpt\":\"exact substring of evidence\",\"material\":true}],\"tickers\":[\"TICKER\"]}. Use empty arrays when inapplicable. Do not include numerical claims unless the number occurs in the cited excerpt.\nEvidence (IDs and exact text): {\"SEC-IBM-2026Q2-10Q-2026-07-23\": \"Total debt $ 61,987 $ 61,260 Financing segment debt (1) $ 13,047 $ 15,093 Non-Financing debt $ 48,940 $ 46,167\"}\nDeterministic results (read only): {}",
+      "response": "{\n  \"findings\": [\n    {\n      \"kind\": \"risk\",\n      \"claim\": \"IBM carries significant total debt of $61.987\u202fbillion, which represents a material business risk for an operating FCFF valuation.\",\n      \"evidence_id\": \"SEC-IBM-2026Q2-10Q-2026-07-23\",\n      \"excerpt\": \"Total debt $ 61,987\",\n      \"material\": true\n    }\n  ],\n  \"tickers\": []\n}",
+      "response_sha256": "8d49f0bfce49b4da128b4c381073ae0a5d4ea738a7699935d67ef87d4cdefce7",
+      "validation": {
+        "status": "failed",
+        "reason": "Numerical claim is not in its cited source text."
+      }
+    },
+    {
+      "date": "2026-12-01",
+      "origin": "actual Purdue GenAI Studio API",
+      "model": "gpt-oss:120b",
+      "prompt": "Role: equity_research. Find material business risks, contradictory evidence and assumptions needing review. Quote exact supporting excerpts.\nQuestion: Identify the operating-versus-Financing debt bridge risk for IBM. Use only words and numbers copied exactly from the cited excerpt; keep the $ amounts in the source unit with commas, do not convert to billions or add numbers. Leave tickers empty.\nReturn JSON only: {\"findings\":[{\"kind\":\"rationale or risk\",\"claim\":\"...\",\"evidence_id\":\"...\",\"excerpt\":\"exact substring of evidence\",\"material\":true}],\"tickers\":[\"TICKER\"]}. Use empty arrays when inapplicable. Do not include numerical claims unless the number occurs in the cited excerpt.\nEvidence (IDs and exact text): {\"SEC-IBM-2026Q2-10Q-2026-07-23\": \"Total debt $ 61,987 $ 61,260 Financing segment debt (1) $ 13,047 $ 15,093 Non-Financing debt $ 48,940 $ 46,167\"}\nDeterministic results (read only): {}",
+      "response": "{\n  \"findings\": [\n    {\n      \"kind\": \"risk\",\n      \"claim\": \"Operating\u2011versus\u2011Financing debt bridge risk is indicated by the relationship between Total debt $ 61,987 $ 61,260, Financing segment debt (1) $ 13,047 $ 15,093 and Non\u2011Financing debt $ 48,940 $ 46,167.\",\n      \"evidence_id\": \"SEC-IBM-2026Q2-10Q-2026-07-23\",\n      \"excerpt\": \"Total debt $ 61,987 $ 61,260 Financing segment debt (1) $ 13,047 $ 15,093 Non-Financing debt $ 48,940 $ 46,167\",\n      \"material\": true\n    }\n  ],\n  \"tickers\": []\n}",
+      "response_sha256": "99d75948818175110357204aac18891677f8bcf29a666f9849776ef23066bc38",
+      "validation": {
+        "status": "passed",
+        "findings": [
+          {
+            "claim": "Operating\u2011versus\u2011Financing debt bridge risk is indicated by the relationship between Total debt $ 61,987 $ 61,260, Financing segment debt (1) $ 13,047 $ 15,093 and Non\u2011Financing debt $ 48,940 $ 46,167.",
+            "evidence_id": "SEC-IBM-2026Q2-10Q-2026-07-23",
+            "excerpt": "Total debt $ 61,987 $ 61,260 Financing segment debt (1) $ 13,047 $ 15,093 Non-Financing debt $ 48,940 $ 46,167",
+            "material": true,
+            "kind": "risk",
+            "disposition": "pending"
+          }
+        ]
+      }
+    }
+  ],
+  "student_disposition": "pending",
+  "decision_use": "Historical developer validation evidence only. This is not a student challenge, accepted investment finding, live response, or approval. Any changed case requires new review."
+}

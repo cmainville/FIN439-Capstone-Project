@@ -1,12 +1,18 @@
-AI tools and purposes: Codex assisted code development, documentation and test execution. Purdue GenAI Studio is integrated for optional, source-checked portfolio and corporate research; no successful live Purdue response is claimed here. The student owns the analysis and investment/system-use decisions; final judgments remain pending independent review and explicit record. This is educational analysis, not investment advice.
+AI tools and purposes: Codex assisted implementation, documentation and test execution; Purdue GenAI Studio `gpt-oss:120b` produced the dated IBM research responses recorded in `output/ai-ibm-research.json` and can support optional live research. The student owns the analysis and all final investment and system-use decisions; independent student review is pending. This project is for education, not investment advice.
 
 # FIN43900 Investment Decision Workbench
 
-A Python/Streamlit app for an investment committee analyst. It combines corporate FCFF valuation, portfolio risk and mandate checks, funded trade simulation, and guarded qualitative AI research. The primary graded reference is IBM and Portfolio D; custom mode supports other eligible stocks and ETFs when complete financial inputs are available. The app produces **calculated review posture**, while the student owns the final investment action and whether the committee should approve, revise, defer or reject the system for decision use.
+A Streamlit system for an investment committee analyst to examine a mandate, portfolio, operating-company valuation, funded trade and two separate decisions: investment action and whether the system merits use. **Demo** starts by default and works offline without credentials. **Live** supports custom portfolios, SEC facts, Alpha Vantage primary or Yahoo secondary prices, manual CSVs and guarded Purdue research. Calculated gates do not enter the student's final judgment.
 
-## Install and launch
+## Launch
 
-Python **3.14** is the tested local version. From a fresh clone:
+Use Python **3.14** (the pinned dependencies were tested on 3.14.7). On macOS/Linux, from a fresh clone:
+
+```bash
+./run.sh
+```
+
+The script checks Python, creates/reuses `.venv`, installs the exact pinned versions if needed and launches Demo. No keys or network are needed after dependencies are installed. Manual equivalent:
 
 ```bash
 python3.14 -m venv .venv
@@ -15,47 +21,44 @@ python -m pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-Open the local URL printed by Streamlit (normally `http://localhost:8501`). On Windows, activate with `.venv\Scripts\activate` and use `python` for the commands. Example mode and all deterministic calculations need no credentials. If `python3.14` is unavailable, install Python 3.14; dependency pins were verified with that version. Do not commit `.venv` or credentials.
+Windows PowerShell equivalent (install Python 3.14 first):
 
-For Purdue GenAI Studio, request an API key in account settings and set `GENAI_API_KEY` in your shell. For example, create a local `.env` from [.env.example](.env.example), enter your own values, then on macOS/Linux run `set -a; source .env; set +a` before launch. The app reads the environment directly. Discover an account-available model in the AI panel. Current official [Purdue API documentation](https://docs.rcac.purdue.edu/services/genai/api/) specifies `https://genai.rcac.purdue.edu/api/chat/completions`, Bearer key authentication and a models endpoint. The older URL in the assignment brief now returns 404. `SEC_USER_AGENT` must contain your descriptive name and real contact email to enable optional SEC requests. Leave variables empty for offline use.
-
-## Use the app
-
-1. In **Example**, inspect frozen IBM and Portfolio D outputs. The original five-ETF mandate and **REVIEW HOLD** remain in force. The September 1 IBM DCF and September 30 ETF price cutoff are inherited references with different dates. A direct IBM position is a hypothetical amendment. In Investment Simulator, optional live aligned IBM/ETF prices support illustrative 0%, 5%, 10% weights funded from VTI; this does not refresh the DCF or clear the hold.
-2. In **Custom**, set the mandate, including eligible tickers and explicit caps. Upload a CSV with `Date` and one adjusted-price column per security (at least 13 consecutive complete months), or request Yahoo adjusted prices. Save manual weights totaling exactly 100%, or inspect and elect a constrained minimum-volatility alternative.
-3. Review annual arithmetic historical return, volatility, monthly wealth/drawdown, benchmark, correlations, concentration, stress and compliance. These estimates are **historical**, not forward forecasts. Monthly wealth is a constant-weight historical reconstruction, not an out-of-sample backtest.
-4. In Equity Research, inspect IBM's detailed model or enter sourced operating-company inputs for a standardized FCFF DCF. Edit assumptions and review bear/base/bull values, cash-flow bridge and WACC/terminal sensitivity. The standard DCF rejects unsupported businesses such as financial institutions. Optional SEC companyfacts show dated reported facts; they do not auto-fill assumptions.
-5. Paste a dated disclosure excerpt for AI fundamental review. An API response or manual fallback must use the **exact displayed prompt**. Paste the actual JSON response in the manual field; the same structural, excerpt and numerical-claim validation runs. Review each material finding and record accepted, qualified, corrected or rejected status with a reason where applicable. An unavailable or unresolved required AI review blocks decision-ready status.
-6. Simulate a funded allocation change, inspect all deterministic gates, then export the Markdown report and financial JSON. Record your own action, system-use assessment, risks, reversal triggers and committee ask after review. Export the AI prompt/response record if AI was used.
-
-## Financial and data conventions
-
-- Portfolio prices are adjusted closes in a declared single currency. Securities and benchmark use common monthly observations; no gap filling. Live Yahoo data are secondary, revisable and not point-in-time. The screen discloses sample reductions after alignment.
-- Annual return is the **arithmetic mean of monthly simple returns ×12**; covariance is sample monthly covariance ×12. Volatility comes from that covariance. DCF upside and margin of safety are **not annual expected returns**. Direct stock weight excludes unverified ETF issuer look-through.
-- Custom operating-company DCF uses year-end FCFF, explicit WACC/terminal growth, cash above an operating reserve, debt, other claims and diluted shares. Monetary and share units must match. SEC [companyfacts](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) expose reported facts, filing dates and units; analyst selection and assumptions remain manual. Project 1 IBM uses its separate detailed three-statement logic.
-- Decision gates require data/date integrity, valuation eligibility when a direct stock is proposed, mandate compliance, portfolio impact, no implementation hold, and reviewed AI evidence. A favorable valuation cannot override another failure. The frozen integrated IBM case is **not decision-ready** because its dates differ, IBM has no frozen aligned price series, direct IBM needs a mandate amendment, REVIEW HOLD persists, and AI research is pending.
-- Live [Yahoo/yfinance](https://github.com/ranaroussi/yfinance) downloads are cached in the local session and not committed by the app. The redistribution status of inherited Yahoo snapshots still needs final review against provider terms. Public SEC facts are retrieved only when requested. Text submitted to Purdue AI leaves the local app; paste only material you are permitted to share. The app has no database or user accounts; uploaded files and AI records remain in the Streamlit session unless you export them.
-
-## Reproduce visible output and tests
-
-```bash
-python -m scripts.build_reference_output
-python -m unittest discover -s tests -q
+```powershell
+py -3.14 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-The committed [executed reference output](output/reference-case.md) shows material inputs, dates and actual IBM/Portfolio D results without launching the app. No successful Purdue API call or student-owned changed-input exercise is represented by that file. The tests include original Project 1/2 numerical regressions and Phase 01/02 controls. Live data and credentials are optional and may fail independently of offline reproduction.
+Open the local URL Streamlit displays, usually `http://localhost:8501`. Select **Demo** or **Live** in the sidebar. The primary workspaces are Overview, Portfolio, Research and Investment Lab; Settings and Data and Methodology are under More.
 
-## Repository map
+## Use the reference case
 
-| Location | Purpose |
-| --- | --- |
-| [app.py](app.py) | Streamlit screens, session state and exports |
-| [workbench/](workbench/) | Portfolio, DCF, decision, AI and data modules |
-| [model/](model/) | Reused Project 1 IBM integrated model and frozen inputs |
-| [portfolio_engine.py](portfolio_engine.py), [data/](data/) | Reused Project 2 five-ETF engine and frozen price snapshots |
-| [tests/](tests/) | Numerical, integration, data, AI and UI tests |
-| [docs/repository-audit.md](docs/repository-audit.md) | Source commits, copied components, actual earlier reproduction |
-| [docs/validation-and-ai-use.md](docs/validation-and-ai-use.md) | Test evidence, AI boundaries and pending student validation |
-| [requirements/capstone-requirements.md](requirements/capstone-requirements.md) | Student-supplied consolidated assignment transcription |
+1. **Overview** shows original Portfolio D and the inherited IBM valuation. **Portfolio** preserves the approved 15-year, five-ETF mandate and REVIEW HOLD; edit illustrative weights or restore Portfolio D.
+2. **Research** adjusts IBM WACC and terminal growth while keeping its September 1, 2026 valuation date. It displays the actual historical Purdue response and deterministic validation. The student has not disposed of the finding; edited valuation/portfolio inputs invalidate the recorded review.
+3. **Investment Lab** sets 0–10% direct IBM funded by VTI. The 0/5/10 cases have actual monthly drawdowns; other weights use the same derived annual means/covariance but have no reconstructable offline drawdown. Review the separate valuation, mandate, date, hold and AI gates. Export Markdown and JSON; student judgment fields start pending.
+4. [Visible executed output](output/reference-case.md) gives the inherited values and 0/5/10 illustrative comparison without running the app. It does **not** present an approved investment.
 
-Known limits: the example joint case lacks a verified common actionable date; the Phase 02 six-security live Yahoo attempt returned no VTI history, so no aligned IBM dataset is claimed; live prices can be revised; SEC fact tags and periods require analyst interpretation; custom source notes and stock/ETF classifications are user-provided; no ETF issuer look-through; no actual Purdue response or student challenge yet; no clean external-machine reproduction or student-authored Locked Changed-Input Record yet. See the [requirements tracker](docs/requirements-tracker.md) for open submission evidence.
+## Live workflow
+
+Set an independent investor mandate in **Portfolio**, with eligible tickers, stock classification, benchmark and explicit numerical caps. Qualitative tolerance and horizon do not silently create numerical limits. Fetch monthly adjusted Alpha Vantage prices, use Yahoo as a secondary provider, or upload a sourced adjusted-price CSV (`Date` plus ticker columns). The benchmark may be outside the eligible universe. Save fully invested manual weights or inspect a feasible minimum-volatility alternative. Optional Purdue candidates are checked against eligible tickers and the aligned price sample; Python optimizes weights, and the user elects whether to apply them.
+
+In **Research**, load optional SEC companyfacts/Alpha overview and quote for an operating stock. Same-accession, same-period annual SEC items can prefill available reported values; missing inputs and forecast assumptions need review. The standardized FCFF DCF is not IBM's detailed three-statement model. Financial institutions are rejected. Supply a dated disclosure excerpt for AI risk analysis, then review every material finding. The manual fallback preserves the exact displayed prompt, pasted actual response, model label and deterministic validation. **Investment Lab** moves weight between aligned securities and shows both portfolios on the same sample. Adding a ticker requires refreshing the price set first. Data attestation, valuation, classification, AI review and student decisions are bound to the current case; changed inputs invalidate them.
+
+For optional local connections, copy [.env.example](.env.example) to `.env` and fill `ALPHA_VANTAGE_API_KEY`, `GENAI_API_KEY`, and a descriptive `SEC_USER_AGENT` with your contact. The app loads `.env` automatically; never commit it. Settings displays only configured status and connection-test results. [Purdue API](https://docs.rcac.purdue.edu/services/genai/api/), [Alpha Vantage API](https://www.alphavantage.co/documentation/) and [SEC APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) are the official references.
+
+## Methods and limits
+
+Adjusted monthly prices are aligned to completed common months without filling. Annual return is the arithmetic monthly simple-return mean ×12; sample covariance ×12 gives annualized volatility. Wealth/drawdown are historical constant-weight reconstructions, not out-of-sample tests. DCF upside and margin of safety are not annual expected returns. Alpha monthly **adjusted** closes drive portfolio analytics; unadjusted quotes/reference closes are separately identified. ETF issuer look-through is unknown. Market history may be revised after its observation date.
+
+The 2026-12-01 Alpha retrieval produced 60 common months (2021-10 to 2026-09), 59 returns and derived six-asset moments. Raw Alpha observations were kept outside this repository because API access does not establish redistribution permission. The inherited Project 1 IBM DCF and Project 2 ETF results remain separate regression references. The September 1 valuation and December-retrieved market sample do not create an actionable common point-in-time case. IBM is outside the five-ETF mandate; REVIEW HOLD persists. Yahoo VTI retrieval failed again in an authorized network test. SEC annual facts were retrieved, but omitted facts remain manual and require analyst review. No refreshed IBM DCF has been asserted.
+
+The actual Purdue response initially failed a numerical-source check after unit conversion; a stricter retry passed structural and excerpt checks. This is developer validation, **not** the student's required AI-output challenge or accepted finding. Human disposition, financial policy approval, independent changed-input record, final committee decision, three videos/transcripts, manifest and outside-machine grader reproduction remain pending. See [validation and AI use](docs/validation-and-ai-use.md) and the [requirements tracker](docs/requirements-tracker.md).
+
+## Verify and repository map
+
+```bash
+.venv/bin/python -m unittest discover -s tests -q
+.venv/bin/python -m scripts.build_reference_output
+```
+
+On Windows, use `.venv\Scripts\python.exe`. The test suite has 80 local passes as of 2026-12-01. [app.py](app.py) enters the UI in [workbench/ui.py](workbench/ui.py); [workbench/](workbench/) houses financial, data, AI and decision logic; [model/](model/) is reused Project 1 IBM logic; [portfolio_engine.py](portfolio_engine.py) and inherited [data/](data/) are Project 2 references; [tests/](tests/) contain regressions; [repository audit](docs/repository-audit.md) records source commits. [Requirements](requirements/capstone-requirements.md) are the student-supplied consolidated transcription, not original instructor-issued files.
