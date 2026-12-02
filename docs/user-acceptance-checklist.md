@@ -1,0 +1,22 @@
+# Personal website acceptance checklist — pending student test
+
+Run `./run.sh`, open `http://127.0.0.1:8765` in a normal browser, and record what you actually observe. Use Demo first. These checks are separate from the required independent AI-off Locked Changed-Input exercise. Do not mark a row passed until you have clicked through it yourself.
+
+| Workflow | Click or enter | Expected behavior | Failure to record | My observation / date |
+| --- | --- | --- | --- | --- |
+| Home | Open a fresh browser session or clear site storage, then load the address | Home opens with Build, Research, Simulate, Decide and two main buttons | Another page opens, blank screen, or button does nothing | **PENDING:** |
+| Demo startup | Click **Explore Demo** | Populated Portfolio D Dashboard, five holdings, calculated charts and REVIEW HOLD, no credential prompt | Missing figures, chart errors, or live-connection demand | **PENDING:** |
+| Dashboard | Inspect return, volatility, drawdown, benchmark and holdings; click each next action | Dated frozen figures and correct navigation | Empty/mislabeled metric or wrong destination | **PENDING:** |
+| Portfolio | Open **Portfolio**; change one slider and restore Portfolio D | Weights total 100%; metrics recalculate; restore returns original weights | Invalid weights, stale chart, or original values lost | **PENDING:** |
+| Portfolio save | Save a named portfolio, reload the page, choose it from Saved portfolios; export then import | Allocation and settings return; import recalculates | Lost save, incorrect mode/weights, or silent import failure | **PENDING:** |
+| Live onboarding | Click **Build My Portfolio** on Home; enter capital, horizon, objective, risk and preference | Portfolio questionnaire opens; Generate Portfolio requests only selected candidates; missing credentials produce a clear message | Hidden credentials required, blank proposal, or misleading success | **PENDING:** |
+| Live mandate | Add a security and simulate it before approving; then use **Approve eligible universe** in Portfolio | Hypothetical case can be compared; implementation gate blocks until explicit approval; current holdings alone do not amend mandate | New holding silently clears mandate gate | **PENDING:** |
+| Research Demo | Select Demo → Research → IBM → Analyze | Frozen detailed IBM bear/base/bull, dated price and clearly recorded AI evidence | Live label, invented current price, or missing DCF | **PENDING:** |
+| Research Live | Enter AAPL, MSFT or NVDA → Analyze | Dated SEC facts/passages, price history, validated narrative and preliminary unapproved valuation where evidence permits; gaps are named | Unsupported facts appear or incomplete report is labeled complete | **PENDING:** |
+| Valuation review | In a supported Live case inspect assumptions, edit one, approve, then calculate; try a new forecast | Edited assumptions invalidate prior approval; new preliminary snapshot compares base values; only actual reviewed DCF may support decision gate | Unapproved preliminary clears gate or old approval persists after edits | **PENDING:** |
+| Simulation | Research → Evaluate in Portfolio; try selected, proportional and contribution funding; test 0%, increase, reduction and removal | Correct security, side-by-side portfolios, capital/turnover/cost changes, explicit gates and separate system-use stance | Wrong security, contributions treated as sales, or score overrides gate | **PENDING:** |
+| AI Assistant | Ask about a company without a portfolio, then about an active case and a failed gate; review material findings | Source and metric IDs, visible unsupported claims, case-bound disposition if valid | Uncited number, vanished rejected claim, or unreviewed answer clears gate | **PENDING:** |
+| Settings and report | Open Settings → Test connections when credentials exist; export a Simulation report | Price endpoints are separate from optional Overview; export omits secrets and records failed gates | Optional endpoint blocks all data, secret appears, or no export | **PENDING:** |
+| Offline Demo | In a clean install without `.env`, disconnect external network and repeat Demo IBM/Simulation/report | Full Demo path works from installed files | Provider error blocks Demo | **PENDING:** |
+
+If a step fails, record the exact input, visible message, page, time and whether a reload changed the result. Do not paste credentials into the record. Student-owned financial approvals, AI claim challenges, video evidence and committee judgments remain pending separately.

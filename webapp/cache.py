@@ -14,7 +14,7 @@ LOCK = threading.RLock()
 
 
 def _path(kind: str, identity: str) -> Path:
-    if kind not in {"market", "sec", "submissions", "filing", "overview", "quote", "research", "assumptions", "preliminary", "failure"}:
+    if kind not in {"market", "sec", "submissions", "filing", "overview", "quote", "research", "assumptions", "preliminary", "snapshot", "case", "assistant", "mandate", "failure"}:
         raise ValueError("Unsupported cache type.")
     digest = hashlib.sha256(identity.encode()).hexdigest()
     return ROOT / f"{kind}-{digest}.json"
@@ -40,7 +40,9 @@ def write(kind: str, identity: str, body: dict, *, max_files: int = 40) -> None:
         temporary.write_text(json.dumps(body, default=str, separators=(",", ":")), encoding="utf-8")
         temporary.chmod(0o600)
         temporary.replace(path)
-        files = sorted(ROOT.glob("*.json"), key=lambda item: item.stat().st_mtime)
+        # Limit each cache class independently; a market refresh must not evict
+        # a still-valid mandate, valuation snapshot or reviewed AI record.
+        files = sorted(ROOT.glob(f"{kind}-*.json"), key=lambda item: item.stat().st_mtime)
         for old in files[:-max_files]:
             old.unlink(missing_ok=True)
 

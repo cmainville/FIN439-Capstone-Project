@@ -1,3 +1,9 @@
+# Validation and AI use — current Phase 03.5
+
+**2026-12-02 current checkpoint:** 108 Python tests, local FastAPI HTTP workflow, JavaScript syntax and eight-page DOM checks passed. No Phase 03.5 browser interaction was performed by Codex. Live AAPL and MSFT narrative reruns used cached SEC/quote evidence and actual Purdue `gpt-oss:120b` native tool calls. AAPL produced five validated findings in four sections; MSFT produced twelve in nine. Both preliminary base DCF values ($245.93 and $170.05) are unapproved and reused prior cached forecasts. No student challenge, disposition or independent check is claimed. The older Phase 03.3 forecast inputs are not available in committed evidence, so their differing values have no verified causal explanation. The current [release record](release-readiness.md) separates actual live results, cached data, fixtures, financial limits and rights. Student-owned AI-off Locked Changed-Input work remains untouched.
+
+---
+
 # Validation and AI use — cumulative record through Phase 03
 
 ## Phase 03.4 current release audit (2026-12-02)

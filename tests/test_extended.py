@@ -31,8 +31,12 @@ class ExtendedHistoryTests(unittest.TestCase):
         )
         self.assertNotEqual(engine.DATA_PATH.read_bytes(), engine.EXTENDED_DATA_PATH.read_bytes())
 
-    def test_archive_rebuilds_csv_exactly(self):
+    def test_private_archive_rebuilds_csv_when_available(self):
         self.assertEqual(PREP_TICKERS, engine.TICKERS)
+        self.assertEqual(hashlib.sha256(engine.EXTENDED_DATA_PATH.read_bytes()).hexdigest(),
+                         "d011f64fddc6c3d68ce6301a655375563875fc7272b3e28f76f37d9092b93c34")
+        if not engine.EXTENDED_RAW_PATH.exists():
+            return  # Clean installs retain the frozen CSV, not vendor raw responses.
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
             with ZipFile(engine.EXTENDED_RAW_PATH) as archive:

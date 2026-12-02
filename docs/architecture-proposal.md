@@ -1,3 +1,9 @@
+# Architecture — Phase 03.5 final implementation
+
+The current FastAPI website opens Home before five functional workspaces. The 20-name curated starter universe is a bounded candidate list; Purdue selects 2–4 and Python retrieves selected data. `webapp/service.py::approve_mandate` writes a private server-held policy-context record independent of holdings. `simulate` permits hypothetical comparisons but checks that record at the implementation gate. `webapp/service.py::_prepare_preliminary` saves source-keyed valuation snapshots, reuses valid forecasts and archives regenerated versions. `ai_interaction` records exact response/evidence/metric IDs under a server ID; `record_ai_dispositions` stores human choices by that ID; `_review_status` verifies both against the bound simulation case. `workbench/research_agent.py::run_research_agent` remains the load-bearing bounded generative AI tool loop. Private cache pruning is per class. The historical architecture text below is preserved; its seven-name universe and global 40-file cache descriptions are superseded.
+
+---
+
 # Architecture — Phase 03.1 local product
 
 **Phase 03.4 current addendum (2026-12-02):** `webapp/service.py::ai_interaction` now calls the bounded evidence path and `workbench/assistant.py::validate_assistant_response` for free-form Assistant questions. Python attaches SEC passages and computed metric values by ID; unsupported findings remain flagged and cannot clear gates. `workbench/research_agent.py::run_research_agent` remains the load-bearing AI research tool loop, and `workbench/valuation_prepare.py::propose_assumptions` remains the source-cited forecast proposal. See [release readiness](release-readiness.md) for observed browser limits; the earlier architecture text below records the implementation history.

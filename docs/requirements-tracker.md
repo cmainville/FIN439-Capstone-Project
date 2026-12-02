@@ -1,3 +1,9 @@
+# Requirements tracker — current Phase 03.5
+
+**Current status, 2026-12-02:** Implementation is available for personal acceptance, but technical release is **NOT READY** until the student's browser checklist and price-data rights review are completed. 108 Python tests, local FastAPI HTTP workflow checks, JavaScript syntax and eight-page DOM checks passed; none is student browser acceptance. The seven requirements/six criteria below are historical tracking rows where they cite 88 tests; current evidence and remaining rubric requirements are in [release readiness](release-readiness.md). No 400-point score is claimed. B1 and B3 require personal acceptance and student challenge; B4 is wholly student-owned; B6 and B7 require student decisions and videos. Submission templates are pending, not completed deliverables.
+
+---
+
 # Requirements tracker — Phase 03.1 (2026-12-01)
 
 **Current Phase 03.4 status (2026-12-02): technical NOT READY.** The tables below preserve earlier phase assessments; their 88-test and browser-pending statements are historical. The current test count and actual browser acceptance results are in [release readiness](release-readiness.md). NVDA recovery, preliminary valuation and narrative research passed a later browser retest; other core Live workflows remain unverified. No rubric points are claimed.

@@ -56,9 +56,9 @@ class ResearchAgentTests(unittest.TestCase):
             validate_response(raw.replace("software", "42% software", 1), role="equity_research",
                               evidence=evidence, eligible_tickers={"IBM"}, attach_excerpts=True)
 
-    def test_new_security_requires_amendment_before_market_request(self):
-        with patch.object(service, "history_for") as history:
-            with self.assertRaisesRegex(ValueError, "mandate amendment"):
+    def test_new_security_remains_hypothetical_without_amendment(self):
+        with patch.object(service, "history_for", side_effect=RuntimeError("fixture provider unavailable")) as history:
+            with self.assertRaisesRegex(RuntimeError, "fixture provider unavailable"):
                 service.simulate({"mode": "Live", "ticker": "IBM", "target_weight": .05,
                                   "weights": {"VTI": 1}, "profile": {"preference": "Stocks and ETFs"}})
-            history.assert_not_called()
+            history.assert_called_once()

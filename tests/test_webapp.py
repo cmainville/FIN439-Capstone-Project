@@ -97,7 +97,7 @@ class WebAppTests(unittest.TestCase):
             result = service.simulate(body)
             changed_policy = service.simulate({**body, "minimum_margin_of_safety": 35})
             mandate = service._mandate({**body, "eligible": ["VTI", "ZZZZ"]}, tuple(history.prices.columns))
-        self.assertIn("direct-stock limit", result["gates"]["gates"]["mandate"])
+        self.assertIn("explicit mandate approval required", result["gates"]["gates"]["mandate"])
         self.assertNotEqual(result["case_id"], changed_policy["case_id"])
         self.assertNotIn("IAU", mandate.eligible_universe)
         self.assertEqual(result["gates"]["candidate_status"], "NOT DECISION-READY")

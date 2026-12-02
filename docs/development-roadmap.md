@@ -1,3 +1,9 @@
+# Development roadmap — Phase 03.5 final application checkpoint
+
+**Current status (2026-12-02):** Phase 03.5 code and submission templates are prepared for student personal browser acceptance. 108 Python tests and non-browser HTTP/DOM checks passed. Technical release remains NOT READY pending personal acceptance and redistribution-rights resolution. Phase 04 remains untouched: the student's AI-off Locked Changed-Input record, independent judgment and final submission evidence cannot be completed by this development phase. The older phase table below is chronological history, not current acceptance status.
+
+---
+
 # Development roadmap — 2026-12-01
 
 **Current checkpoint (2026-12-02): Phase 03.4 stabilization is incomplete; technical status NOT READY.** Chrome interaction demonstrated Demo and partial Live workflows. NVDA SEC recency, capex recovery, preliminary DCF and narrative research passed a later browser retest. Other core Live, portfolio and licensing acceptance remains open. The current test count is in the [release record](release-readiness.md). Phase 04 has not begun.

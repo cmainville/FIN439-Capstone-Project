@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from workbench.ai import AIError
 from workbench.config import connection_flags
 from workbench.data import DataProviderError, validate_ticker
-from .service import (CURATED, ai_interaction, calculate_custom_dcf,
+from .service import (CURATED, ai_interaction, approve_mandate, record_ai_dispositions, calculate_custom_dcf,
                       connection_tests, demo_dashboard, demo_ibm_sensitivity, optimize_portfolio,
                       portfolio_analysis, propose_portfolio, research_lookup, simulate)
 
@@ -94,9 +94,16 @@ def propose(body: dict):
     return _safe(propose_portfolio, body)
 
 
+@app.post("/api/mandate/approve")
+def mandate_approval(body: dict):
+    return _safe(approve_mandate, body)
+
+
 @app.get("/api/research/{ticker}")
-def research(ticker: str, mode: str = "Demo", refresh: bool = False):
-    return _safe(research_lookup, ticker, mode=mode, refresh=refresh)
+def research(ticker: str, mode: str = "Demo", refresh: bool = False,
+             regenerate_forecast: bool = False):
+    return _safe(research_lookup, ticker, mode=mode, refresh=refresh,
+                 regenerate_forecast=regenerate_forecast)
 
 
 @app.post("/api/research/ibm-sensitivity")
@@ -118,3 +125,8 @@ def simulation(body: dict):
 @app.post("/api/ai")
 def ai(body: dict):
     return _safe(ai_interaction, body)
+
+
+@app.post("/api/ai/dispositions")
+def ai_dispositions(body: dict):
+    return _safe(record_ai_dispositions, body)

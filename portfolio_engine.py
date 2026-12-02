@@ -419,7 +419,8 @@ def analyze_extended(base_analysis: dict, path: Path = EXTENDED_DATA_PATH) -> di
     }
     return {
         "source_sha256": hashlib.sha256(Path(path).read_bytes()).hexdigest(),
-        "raw_archive_sha256": hashlib.sha256(EXTENDED_RAW_PATH.read_bytes()).hexdigest(),
+        "raw_archive_sha256": (hashlib.sha256(EXTENDED_RAW_PATH.read_bytes()).hexdigest()
+                               if EXTENDED_RAW_PATH.exists() else None),
         "windows": windows,
         "comparisons": comparisons,
         "volatilities": volatilities,
@@ -612,7 +613,7 @@ def report_markdown(analysis: dict, extended: dict | None = None,
             "",
             "## Supplementary ten-year historical robustness",
             "",
-            f"New Yahoo Finance daily Adj Close snapshot retrieved **2026-11-16**, labeled 2016-10-31 through 2026-09-30. It contains 120 aligned prices and 119 returns. CSV SHA-256: `{extended['source_sha256']}`; archived raw responses SHA-256: `{extended['raw_archive_sha256']}`. The original Lab 15 CSV remains unchanged for its 59- and 36-return windows; the two downloads are not spliced. See [source and replay notes](../data/extended-provenance.md).",
+            f"New Yahoo Finance daily Adj Close snapshot retrieved **2026-11-16**, labeled 2016-10-31 through 2026-09-30. It contains 120 aligned prices and 119 returns. CSV SHA-256: `{extended['source_sha256']}`. Raw responses are private and not bundled. The original Lab 15 CSV remains unchanged for its 59- and 36-return windows; the two downloads are not spliced. See [source and replay notes](../data/extended-provenance.md).",
             "",
             "| Window and source | Optimized weights | Est. annual return | Est. annual volatility | Feasible candidates | 6% floor |",
             "| --- | --- | ---: | ---: | ---: | --- |",

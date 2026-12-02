@@ -9,6 +9,7 @@ import math
 import os
 import re
 import time
+from uuid import uuid4
 
 import numpy as np
 import pandas as pd
@@ -45,6 +46,19 @@ CURATED = {
     "IAU": {"name": "iShares Gold Trust", "type": "ETF", "role": "Gold exposure"},
     "IBM": {"name": "International Business Machines", "type": "Stock", "role": "Enterprise technology"},
     "MSFT": {"name": "Microsoft", "type": "Stock", "role": "Enterprise software"},
+    "BND": {"name": "Vanguard Total Bond Market ETF", "type": "ETF", "role": "US investment-grade bonds"},
+    "VWO": {"name": "Vanguard FTSE Emerging Markets ETF", "type": "ETF", "role": "Emerging markets equity"},
+    "VNQ": {"name": "Vanguard Real Estate ETF", "type": "ETF", "role": "US real estate"},
+    "VIG": {"name": "Vanguard Dividend Appreciation ETF", "type": "ETF", "role": "US dividend growth"},
+    "XLV": {"name": "Health Care Select Sector SPDR Fund", "type": "ETF", "role": "US health care"},
+    "XLF": {"name": "Financial Select Sector SPDR Fund", "type": "ETF", "role": "US financials"},
+    "XLI": {"name": "Industrial Select Sector SPDR Fund", "type": "ETF", "role": "US industrials"},
+    "AAPL": {"name": "Apple", "type": "Stock", "role": "Consumer technology"},
+    "NVDA": {"name": "NVIDIA", "type": "Stock", "role": "Semiconductors"},
+    "JNJ": {"name": "Johnson & Johnson", "type": "Stock", "role": "Health care"},
+    "PG": {"name": "Procter & Gamble", "type": "Stock", "role": "Consumer staples"},
+    "JPM": {"name": "JPMorgan Chase", "type": "Stock", "role": "Financial services"},
+    "KO": {"name": "Coca-Cola", "type": "Stock", "role": "Beverages"},
 }
 
 
@@ -119,6 +133,47 @@ def _mandate(payload: dict, tickers: tuple[str, ...], *, demo: bool = False) -> 
                            profile["risk"], fractional("return_floor") if limits.get("return_floor") is not None else -1.0,
                            eligible, stocks, fractional("stock_cap"), fractional("position_cap"),
                            fractional("volatility_cap"), benchmark)
+
+
+def _mandate_context(payload: dict) -> str:
+    return digest({"profile": _profile(payload.get("profile", {})),
+                   "constraints": payload.get("constraints", {}) if payload.get("constraints_approved") else {},
+                   "constraints_approved": bool(payload.get("constraints_approved")),
+                   "benchmark": validate_ticker(str(payload.get("benchmark", "VTI")))})
+
+
+def _approved_universe(payload: dict) -> tuple[str, ...]:
+    identifier = payload.get("mandate_id")
+    if not isinstance(identifier, str) or not re.fullmatch(r"[a-f0-9]{32}", identifier):
+        return ()
+    record = cache.read("mandate", identifier, ttl_seconds=90 * 86400)
+    if not record or record.get("context") != _mandate_context(payload):
+        return ()
+    return tuple(record.get("eligible", ()))
+
+
+def approve_mandate(payload: dict) -> dict:
+    """Record an explicit local mandate decision separately from portfolio holdings."""
+    if payload.get("mode") != "Live" or payload.get("accepted") is not True:
+        raise ValueError("Explicit Live mandate acceptance is required.")
+    eligible = tuple(dict.fromkeys(validate_ticker(t) for t in payload.get("eligible", ())))
+    if not eligible or len(eligible) > 25:
+        raise ValueError("Approve between one and 25 source-verified securities.")
+    if any(_verified_type(t) not in {"Stock", "ETF"} for t in eligible):
+        raise ValueError("An unverified security cannot enter the approved universe.")
+    if _profile(payload.get("profile", {}))["preference"] == "ETF-only" and any(_verified_type(t) != "ETF" for t in eligible):
+        raise ValueError("ETF-only preference cannot approve a direct stock.")
+    previous = _approved_universe(payload)
+    if payload.get("mandate_id") and not previous:
+        raise ValueError("Prior mandate is unavailable or its policy changed; review a new mandate.")
+    # This endpoint is called by a distinct approval action; normal portfolio edits never call it.
+    identifier = uuid4().hex
+    record = {"eligible": eligible, "context": _mandate_context(payload),
+              "previous_id": payload.get("mandate_id"), "approved_at": cache.stamp(),
+              "change": {"added": sorted(set(eligible) - set(previous)),
+                         "removed": sorted(set(previous) - set(eligible))}}
+    cache.write("mandate", identifier, record, max_files=200)
+    return {"mandate_id": identifier, **record}
 
 
 def _summary(result: dict, history: PriceHistory | None = None) -> dict:
@@ -322,8 +377,16 @@ def _sec_evidence(ticker: str, report: dict) -> dict[str, str]:
 
 
 def _prepare_preliminary(ticker: str, sec: dict, report: dict, quote: dict | None,
-                         evidence: dict[str, str], model: str, *, refresh: bool = False) -> dict:
+                         evidence: dict[str, str], model: str, *, regenerate: bool = False) -> dict:
     """Prepare a clearly unapproved DCF from recovered facts and checked AI forecasts."""
+    snapshot_identity = (f"{ticker}:{report['accession']}:{quote['as_of']}:"
+                         f"{digest({'facts': report['facts'], 'price': quote['price']})}") if quote else None
+    exact = cache.read("snapshot", snapshot_identity, ttl_seconds=30 * 86400) if snapshot_identity else None
+    if exact and not regenerate:
+        saved = exact["preparation"]
+        return {**saved, "snapshot": {**exact["metadata"], "delivery": "saved_snapshot"},
+                "snapshot_comparison": None}
+    previous = exact or cache.read("snapshot", f"{ticker}:latest", ttl_seconds=30 * 86400)
     prepared = recover_inputs(sec, report)
     facts, recovery = prepared["facts"], prepared["recovery"]
     extraction_failure = None
@@ -390,8 +453,9 @@ def _prepare_preliminary(ticker: str, sec: dict, report: dict, quote: dict | Non
                   "cash_usd": facts["cash"]["value"], "reference_price": quote["price"],
                   "fiscal_period_end": report["period_end"]}
     identity = f"{ticker}:{report['accession']}:{quote['as_of']}"
-    forecast = None if refresh else cache.read("assumptions", identity, ttl_seconds=4 * 3600)
-    if not forecast and not refresh:
+    new_financials = bool(previous and previous.get("metadata", {}).get("source_identity") != snapshot_identity)
+    forecast = None if regenerate or new_financials else cache.read("assumptions", identity, ttl_seconds=4 * 3600)
+    if not forecast and not regenerate and not new_financials:
         # Phase 03.3 first stored a source-digest key. New filing passages can add
         # evidence without invalidating an unchanged, already cited SEC source.
         variants = [sources, {k: v for k, v in sources.items() if not k.endswith("-depreciation_footnote")},
@@ -441,12 +505,47 @@ def _prepare_preliminary(ticker: str, sec: dict, report: dict, quote: dict | Non
     cache.write("preliminary", identity, preliminary)
     result.update({"forecast": forecast, "preliminary_valuation": preliminary,
                    "benchmarks": benchmarks})
+    metadata = {"snapshot_id": uuid4().hex, "ticker": ticker,
+                "source_identity": snapshot_identity, "accession": report["accession"],
+                "period_end": report["period_end"], "filed": report["filed"],
+                "quote_as_of": quote["as_of"], "retrieved_at": cache.stamp(),
+                "reported_inputs": report["facts"], "constructed_estimates": recovery,
+                "forecast_model": forecast.get("model"),
+                "forecast_response_id": digest(forecast.get("response", "")),
+                "calculation_version": "fcff-v1-revenue-scaled",
+                "approval_status": "preliminary_unapproved",
+                "base_value": preliminary["range"]["base"]}
+    comparison = None
+    if previous:
+        old = previous["metadata"]
+        cache.write("snapshot", f"{ticker}:history:{old['snapshot_id']}", previous, max_files=200)
+        old_drivers = (previous.get("preparation", {}).get("forecast") or {}).get("drivers", {})
+        old_inputs = old.get("reported_inputs", {})
+        comparison = {"previous_snapshot_id": old["snapshot_id"],
+                      "previous_base": old["base_value"], "revised_base": metadata["base_value"],
+                      "changed_financial_inputs": {name: {"previous": old_inputs.get(name),
+                          "revised": current} for name, current in report["facts"].items()
+                          if old_inputs.get(name) != current},
+                      "reference_price_change": {"previous": (previous.get("preparation", {})
+                          .get("preliminary_valuation") or {}).get("reference_price"),
+                          "revised": quote["price"]} if old.get("source_identity") != snapshot_identity else None,
+                      "changed_assumptions": {name: {"previous": item.get("value"),
+                          "revised": forecast["drivers"].get(name, {}).get("value")}
+                          for name, item in old_drivers.items()
+                          if item.get("value") != forecast["drivers"].get(name, {}).get("value")},
+                      "approval_invalidated": True}
+    result["snapshot"] = metadata
+    result["snapshot_comparison"] = comparison
+    if snapshot_identity:
+        saved_record = {"metadata": metadata, "preparation": result}
+        cache.write("snapshot", snapshot_identity, saved_record, max_files=200)
+        cache.write("snapshot", f"{ticker}:latest", saved_record, max_files=200)
     return result
 
 
 def research_lookup(ticker: str, *, mode: str = "Demo", refresh: bool = False,
                     run_ai: bool = True, prepare_valuation: bool = True,
-                    include_history: bool = True) -> dict:
+                    include_history: bool = True, regenerate_forecast: bool = False) -> dict:
     ticker = validate_ticker(ticker)
     if mode == "Demo":
         if ticker != "IBM":
@@ -622,7 +721,7 @@ def research_lookup(ticker: str, *, mode: str = "Demo", refresh: bool = False,
         try:
             model = (ai_report or {}).get("model") or _ai_model()
             valuation_preparation = _prepare_preliminary(ticker, sec, report, quote, evidence or {},
-                                                           model, refresh=refresh)
+                                                           model, regenerate=regenerate_forecast)
             if valuation_preparation.get("forecast_failure"):
                 errors["forecast proposal"] = valuation_preparation["forecast_failure"][:180]
             if suggestions:
@@ -824,19 +923,16 @@ def simulate(payload: dict) -> dict:
         type_verified = True
     elif mode == "Live":
         before = {validate_ticker(t): float(w) for t, w in payload.get("weights", {}).items()}
-        amendment = payload.get("mandate_amendment") or {}
-        if not isinstance(amendment, dict):
-            raise ValueError("Mandate amendment must be an object.")
-        if ticker not in before and target > 0 and not (isinstance(amendment, dict) and
-                amendment.get("approved") is True and amendment.get("ticker") == ticker):
-            raise ValueError("A new security requires an explicit mandate amendment for this ticker.")
         all_tickers = tuple(dict.fromkeys([*before, ticker,
                                            validate_ticker(str(payload.get("benchmark", "VTI")))]))
         market = history_for(all_tickers, provider=str(payload.get("provider", "auto")))
         history = market["history"]
         estimates = estimate(history)
-        eligible = tuple(dict.fromkeys([*before, *([ticker] if amendment.get("approved") is True else [])]))
-        mandate = _mandate({**payload, "eligible": eligible}, estimates.tickers)
+        # Numerical comparison may include a hypothetical security. Approved
+        # eligibility is checked separately against a server-held mandate.
+        eligible = tuple(dict.fromkeys([*before, ticker]))
+        comparison_profile = {**payload.get("profile", {}), "preference": "Stocks and ETFs"}
+        mandate = _mandate({**payload, "profile": comparison_profile, "eligible": eligible}, estimates.tickers)
         source = f"{history.source}; {estimates.observation_start}–{estimates.observation_end}; retrieved {history.retrieved_at}"
         valuation_record = payload.get("valuation")
         valuation_gate = None
@@ -895,7 +991,8 @@ def simulate(payload: dict) -> dict:
                       "minimum_margin_of_safety": payload.get("minimum_margin_of_safety", 20),
                       "transaction_cost_bps": payload.get("transaction_cost_bps", 0),
                       "profile": payload.get("profile"), "benchmark": payload.get("benchmark", "VTI"),
-                      "mandate_amendment": payload.get("mandate_amendment"),
+                      "mandate_id": payload.get("mandate_id"),
+                      "approved_universe": _approved_universe(payload) if mode == "Live" else None,
                       "constraints": payload.get("constraints"),
                       "constraints_approved": payload.get("constraints_approved"),
                       "max_age_days": payload.get("max_age_days", 7),
@@ -920,7 +1017,26 @@ def simulate(payload: dict) -> dict:
                             transaction_cost_basis_points=float(payload.get("transaction_cost_bps", 0)))
     gates = decision_gates(comparison, mandate, policy, evidence, estimates,
                            valuation_gate, ticker, is_stock)
+    approved_universe = _approved_universe(payload) if mode == "Live" else mandate.eligible_universe
+    if mode == "Live":
+        outside = sorted(t for t, weight in comparison["proposed"]["weights"].items()
+                         if weight > 1e-10 and t not in approved_universe)
+        if outside:
+            gates["gates"]["mandate"] = "BLOCK: explicit mandate approval required for " + ", ".join(outside)
+            gates["candidate_status"] = "NOT DECISION-READY"
     score = _score(gates, comparison)
+    if mode == "Live":
+        cache.write("case", case_id, {"case_id": case_id, "ticker": ticker, "mode": mode,
+                    "source": source, "approved_universe": approved_universe,
+                    "metrics": {"annual_return_before": comparison["original"]["verdict"]["annual_return"],
+                                "annual_return_after": comparison["proposed"]["verdict"]["annual_return"],
+                                "volatility_before": comparison["original"]["verdict"]["annual_volatility"],
+                                "volatility_after": comparison["proposed"]["verdict"]["annual_volatility"],
+                                "turnover": comparison["turnover"]["total_traded"]},
+                    "sample_end": str(history.prices.index[-1].date()) if history is not None else None,
+                    "gates": gates["gates"],
+                    "valuation_context": valuation_record.get("context_id") if isinstance(valuation_record, dict) else None,
+                    "created_at": cache.stamp()}, max_files=200)
     return {"case_id": case_id, "mode": mode, "ticker": ticker,
             "funding_method": method, "contribution": contribution,
             "capital_before": mandate.capital, "capital_after": mandate.capital + contribution,
@@ -932,6 +1048,7 @@ def simulate(payload: dict) -> dict:
             "turnover": comparison["turnover"], "score": score,
             "gates": gates, "valuation": valuation_gate,
             "source": source, "ai_review_status": ai_status,
+            "approved_universe": approved_universe,
             "recommendation": "Human review may proceed" if gates["candidate_status"] == "ELIGIBLE FOR HUMAN REVIEW" else "Watch/defer pending failed gates",
             "system_use": gates["system_use_posture"],
             "risk_notes": ["Historical arithmetic returns are not forward forecasts.",
@@ -944,18 +1061,30 @@ def simulate(payload: dict) -> dict:
 
 
 def _review_status(record: dict, case_id: str, ticker: str, mode: str) -> str:
-    if mode == "Demo" or not isinstance(record, dict) or record.get("context_id") != case_id:
+    if mode == "Demo" or not isinstance(record, dict) or record.get("case_id") != case_id:
         return "pending"
-    if record.get("role") != "equity_research" or record.get("origin") not in {"api", "manual"}:
+    record_id = record.get("record_id")
+    if not isinstance(record_id, str) or not re.fullmatch(r"[a-f0-9]{32}", record_id):
+        return "pending"
+    stored = cache.read("assistant", record_id, ttl_seconds=30 * 86400)
+    case = cache.read("case", case_id, ttl_seconds=30 * 86400)
+    if (not stored or not case or stored.get("case_id") != case_id or
+            stored.get("ticker") != ticker or case.get("ticker") != ticker or
+            stored.get("origin") not in {"api", "manual"} or
+            stored.get("action") != "research" or case.get("mode") != mode):
         return "pending"
     try:
         source = _cached_sec(ticker)
         report = annual_sec_operating_inputs(source, available_by=date.today())
         verified_facts = _sec_evidence(ticker, report)
-        evidence = record.get("evidence")
-        if not isinstance(evidence, dict) or not evidence or any(not k.startswith(f"SEC-{ticker}-") for k in evidence):
+        evidence = stored.get("evidence")
+        if not isinstance(evidence, dict) or not evidence:
             return "pending"
         for source_id, passage in evidence.items():
+            if source_id.startswith("METRIC-"):
+                continue
+            if not source_id.startswith(f"SEC-{ticker}-"):
+                return "pending"
             if source_id in verified_facts:
                 if verified_facts[source_id] != passage:
                     return "pending"
@@ -970,18 +1099,57 @@ def _review_status(record: dict, case_id: str, ticker: str, mode: str) -> str:
                         p.get("passage") == passage and p.get("filed", "") <= date.today().isoformat()
                         for p in cached.get("passages", [])):
                     return "pending"
-        verified = validate_response(record["response"], role="equity_research", evidence=evidence,
-                                     eligible_tickers={ticker}, attach_excerpts=True)
+        verified = validate_assistant_response(stored["response"], evidence, stored.get("metrics", {}))
+        if verified["unresolved_material"] or stored.get("unresolved_material"):
+            return "unsupported"
         material = [finding for finding in verified["findings"] if finding["material"]]
-        dispositions = record.get("dispositions", [])
+        dispositions = stored.get("dispositions", [])
         if not material or len(dispositions) != len(material):
             return "pending"
-        if any(item.get("choice") not in {"accepted", "qualified", "corrected", "rejected"} or
-               (item.get("choice") != "accepted" and not str(item.get("note", "")).strip()) for item in dispositions):
+        if any(not isinstance(item, dict) for item in dispositions):
             return "pending"
-        return "unsupported" if any(item["choice"] == "rejected" for item in dispositions) else "accepted"
+        if any(item.get("choice") not in {"accepted", "qualified", "corrected", "rejected"} or
+               (item.get("choice") != "accepted" and not str(item.get("note", "")).strip())
+               for item in dispositions):
+            return "pending"
+        if any(item["choice"] == "rejected" for item in dispositions):
+            return "unsupported"
+        return "accepted" if all(item["choice"] == "accepted" for item in dispositions) else "pending"
     except (AIError, ValueError, DataProviderError, KeyError, OSError, __import__("requests").RequestException):
         return "pending"
+
+
+def record_ai_dispositions(payload: dict) -> dict:
+    """Store an explicit human disposition for one exact server-held AI record."""
+    record_id = payload.get("record_id")
+    if not isinstance(record_id, str) or not re.fullmatch(r"[a-f0-9]{32}", record_id):
+        raise ValueError("A current server-held AI record is required.")
+    stored = cache.read("assistant", record_id, ttl_seconds=30 * 86400)
+    if not stored:
+        raise ValueError("AI record is unavailable; request a current review.")
+    case_id = stored.get("case_id")
+    if case_id is not None:
+        case = cache.read("case", case_id, ttl_seconds=30 * 86400)
+        if not case or case.get("ticker") != stored.get("ticker") or case.get("mode") != "Live":
+            raise ValueError("The simulation case changed; request a new case-bound AI review.")
+    checked = validate_assistant_response(stored["response"], stored["evidence"], stored.get("metrics", {}))
+    material = [finding for finding in checked["findings"] if finding["material"]]
+    choices = payload.get("dispositions")
+    if not isinstance(choices, list) or len(choices) != len(material) or not material:
+        raise ValueError("Review every material finding in the exact response.")
+    if any(not isinstance(item, dict) or item.get("choice") not in
+           {"accepted", "qualified", "corrected", "rejected"} or
+           (item.get("choice") != "accepted" and not str(item.get("note", "")).strip()) or
+           len(str(item.get("note", ""))) > 1000 for item in choices):
+        raise ValueError("Use an explicit disposition and a bounded note for any non-acceptance.")
+    stored["dispositions"] = [{"choice": item["choice"], "note": str(item.get("note", ""))}
+                              for item in choices]
+    stored["disposition_at"] = cache.stamp()
+    cache.write("assistant", record_id, stored, max_files=200)
+    status = (_review_status({"record_id": record_id, "case_id": case_id},
+                             case_id, stored["ticker"], "Live") if case_id else "recorded_unbound")
+    return {"record_id": record_id, "case_id": case_id, "status": status,
+            "disposition_at": stored["disposition_at"]}
 
 
 def ai_interaction(payload: dict) -> dict:
@@ -995,6 +1163,11 @@ def ai_interaction(payload: dict) -> dict:
                 "status": "Historical automated validation only; student disposition pending."}
     if mode != "Live" or action not in {"research", "explain", "scenario"}:
         raise ValueError("Choose a supported Live AI action.")
+    case_id = payload.get("case_id")
+    if case_id is not None:
+        case = cache.read("case", str(case_id), ttl_seconds=30 * 86400)
+        if not case or case.get("ticker") != ticker or case.get("mode") != "Live":
+            raise ValueError("Simulation case changed or is unavailable; evaluate it again before case-bound AI review.")
     research = research_lookup(ticker, mode="Live", run_ai=False,
                                prepare_valuation=False, include_history=False)
     evidence = dict(research.get("evidence") or {})
@@ -1010,6 +1183,11 @@ def ai_interaction(payload: dict) -> dict:
         except Exception:
             pass
     metrics = {}
+    if case_id is not None:
+        for name, value in case.get("metrics", {}).items():
+            metrics[f"METRIC-case-{case_id}-{name}"] = {
+                "value": value, "unit": "fraction", "definition": f"calculated simulation {name}",
+                "period_end": case.get("sample_end"), "source_id": case_id}
     report = research.get("annual_report") or {}
     for name, fact in report.get("facts", {}).items():
         mid = f"METRIC-{ticker}-{report['accession']}-{name}"
@@ -1025,8 +1203,13 @@ def ai_interaction(payload: dict) -> dict:
     if not preliminary and report and quote:
         # A prior Analyze owns this unapproved calculation; never trust a browser value.
         identity = f"{ticker}:{report['accession']}:{quote['as_of']}"
+        snapshot_identity = (f"{identity}:"
+                             f"{digest({'facts': report['facts'], 'price': quote['price']})}")
+        snapshot = cache.read("snapshot", snapshot_identity, ttl_seconds=30 * 86400)
+        if snapshot and snapshot.get("metadata", {}).get("source_identity") == snapshot_identity:
+            preliminary = snapshot.get("preparation", {}).get("preliminary_valuation")
         candidate = cache.read("preliminary", identity, ttl_seconds=4 * 3600)
-        if (candidate and candidate.get("ticker") == ticker and
+        if (not preliminary and candidate and candidate.get("ticker") == ticker and
                 candidate.get("reference_price_as_of") == quote["as_of"] and
                 report["accession"] in candidate.get("proposed_inputs", {}).get("source_note", "")):
             preliminary = candidate
@@ -1110,11 +1293,24 @@ def ai_interaction(payload: dict) -> dict:
             if key not in seen:
                 accepted.append(finding); seen.add(key)
     final_checked = {**attempts[-1]["validation"], "findings": accepted}
+    final_checked["unresolved_material"] = any(
+        rejected.get("material") for attempt in attempts for rejected in attempt["validation"]["rejected"])
     result = AIResult(prompt, raw, origin, model, final_checked, cache.stamp(), context)
     record = _ai_record(result)
+    record_id = uuid4().hex
     record.update({"role": role, "action": action, "ticker": ticker, "evidence": evidence,
                    "metrics": metrics, "attempts": attempts, "dispositions": [],
-                   "source": report.get("source")})
+                   "source": report.get("source"), "record_id": record_id,
+                   "case_id": case_id, "research_id": digest({"ticker": ticker,
+                        "accession": report.get("accession"), "period_end": report.get("period_end"),
+                        "evidence": evidence, "metrics": metrics})})
+    cache.write("assistant", record_id, {"case_id": case_id, "ticker": ticker,
+                "origin": origin, "action": action, "model": model, "prompt": prompt, "response": raw,
+                "evidence": evidence, "metrics": metrics,
+                "research_id": record["research_id"],
+                "unresolved_material": final_checked["unresolved_material"],
+                "dispositions": [],
+                "attempts": attempts, "created_at": cache.stamp()}, max_files=200)
     return {"kind": "validated_response", "record": record,
             "status": "Supported findings retained; unresolved claims and human disposition remain pending."}
 
