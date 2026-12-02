@@ -1,5 +1,7 @@
 # Development roadmap — 2026-12-01
 
+**Current checkpoint (2026-12-02): Phase 03.4 stabilization is incomplete; technical status NOT READY.** Chrome interaction demonstrated Demo and partial Live workflows. NVDA SEC recency, capex recovery, preliminary DCF and narrative research passed a later browser retest. Other core Live, portfolio and licensing acceptance remains open. The current test count is in the [release record](release-readiness.md). Phase 04 has not begun.
+
 | Phase | Exit evidence | Status |
 | --- | --- | --- |
 | 00 Foundation | Requirements transcription, source SHAs, audit and reproduced prior projects | Complete |

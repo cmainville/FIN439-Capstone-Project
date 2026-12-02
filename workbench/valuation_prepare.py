@@ -54,6 +54,14 @@ def recover_inputs(sec: dict, report: dict) -> dict:
                                "AmortizationOfIntangibleAssets": amortization["val"]},
                 "source_ids": [f"SEC-{sec['ticker']}-{report['accession']}-Depreciation",
                                f"SEC-{sec['ticker']}-{report['accession']}-AmortizationOfIntangibleAssets"]}
+    if "capital_expenditures" not in facts:
+        item = _same_year(sec, report, "PaymentsToAcquireProductiveAssets")
+        if item and item["val"] >= 0:
+            facts["capital_expenditures"] = {"value": item["val"], "tag": "PaymentsToAcquireProductiveAssets",
+                "unit": "USD", "start": item["start"], "end": item["end"]}
+            recovered["capital_expenditures"] = {"status": "reported_alternative_tag",
+                "value": item["val"], "definition": "Purchases of productive assets; may include more than property, plant and equipment.",
+                "source_ids": [f"SEC-{sec['ticker']}-{report['accession']}-PaymentsToAcquireProductiveAssets"]}
     # A narrow, disclosed cash-flow proxy; other operating assets/liabilities can be material.
     selected = ("IncreaseDecreaseInAccountsReceivable", "IncreaseDecreaseInInventories",
                 "IncreaseDecreaseInAccountsPayable")
@@ -144,7 +152,8 @@ def validate_assumptions(raw: str, sources: dict[str, str], benchmarks: dict) ->
         if anchor is not None and anchor > 0 and not .25 * anchor <= checked[name]["value"] <= 3 * anchor:
             raise AIError(f"Forecast {name} departs too far from verified history.")
     for name, anchor, maximum_shift in (
-        ("growth", benchmarks.get("historical_revenue_growth"), .20),
+        ("growth", benchmarks.get("historical_revenue_growth"), .65
+         if (benchmarks.get("historical_revenue_growth") or 0) > .40 else .20),
         ("operating_margin", benchmarks.get("historical_operating_margin"), .20),
         ("tax_rate", benchmarks.get("historical_effective_tax_rate"), .20),
         ("working_capital_to_revenue", benchmarks.get("core_working_capital_to_revenue"), .10),

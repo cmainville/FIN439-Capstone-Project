@@ -101,6 +101,10 @@ Stop after Phase 00 and await my approval before proceeding.
 
 Future material AI interactions should append date, tool/model/version, exact input or stable prompt reference, output reference, independent check, and the student's accept/qualify/reject decision. Do not backfill an unobserved interaction or student approval.
 
+## Phase 03.4 developer audit (2026-12-02)
+
+The student requested a release-readiness audit, actual browser acceptance, material corrections, dependency/security review and commit/push while preserving student-owned validation. Chrome Live AAPL and MSFT Analyze generated unapproved preliminary DCF values and limited source-bound risk findings; NVDA disclosed a stale revenue-tag selection and a blocked forecast. Codex corrected the SEC annual-tag selection, same-period capex recovery, optional Alpha Overview connection-test handling and Assistant evidence validation. A live NVDA free-form Assistant question generated source/metric-ID findings, then motivated stricter rejection of unsupported magnitude prose and stock claims citing portfolio metrics. The exact live model prompts/responses and failure attempts remain in ignored private cache. This log is a developer audit record, not a student AI-output challenge, human disposition, or financial approval. See [release readiness](release-readiness.md) for test and browser status.
+
 | ID | Date | Actor/tool | Request and outcome | Student disposition |
 | --- | --- | --- | --- | --- |
 | 002 | 2026-11-30 | Student → Codex | Requested Phase 00.1 verification from four files said to be in `requirements/`, plus push. Local folder and fetched GitHub `main` lacked the files. Codex identified a material-input-transfer architecture gap and made a local proposal; no rubric verification or push occurred. | No concept or financial approval recorded. |

@@ -1,5 +1,7 @@
 # Architecture — Phase 03.1 local product
 
+**Phase 03.4 current addendum (2026-12-02):** `webapp/service.py::ai_interaction` now calls the bounded evidence path and `workbench/assistant.py::validate_assistant_response` for free-form Assistant questions. Python attaches SEC passages and computed metric values by ID; unsupported findings remain flagged and cannot clear gates. `workbench/research_agent.py::run_research_agent` remains the load-bearing AI research tool loop, and `workbench/valuation_prepare.py::propose_assumptions` remains the source-cited forecast proposal. See [release readiness](release-readiness.md) for observed browser limits; the earlier architecture text below records the implementation history.
+
 The governing [student-supplied requirements transcription](../requirements/capstone-requirements.md) applies. The primary app is a local FastAPI server (`webapp/server.py`) serving buildless HTML/CSS/JavaScript and a bundled Plotly browser library. `webapp/service.py` adapts the existing Python engines to JSON. The prior Streamlit `app.py` stays as a backup; no financial engine was replaced. Demo is the initial mode and makes no provider or AI request on startup. Live requests data or AI only after a user action.
 
 ```text

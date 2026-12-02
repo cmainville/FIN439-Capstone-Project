@@ -318,16 +318,12 @@ def annual_sec_operating_inputs(payload: dict, *, available_by: date) -> dict:
                 if x.get("form") == "10-K" and x.get("fp") == "FY" and x.get("accn")
                 and x.get("filed") and x["filed"] <= available_by.isoformat()
                 and x.get("end") and x.get("val") is not None]
-    revenue_items = []
-    revenue_tag = ""
-    for tag in revenue_tags:
-        revenue_items = candidates(tag)
-        if revenue_items:
-            revenue_tag = tag
-            break
+    revenue_items = [(item, tag) for tag in revenue_tags for item in candidates(tag)]
     if not revenue_items:
         raise ValueError("No filed annual revenue fact available by this analysis date.")
-    anchor = max(revenue_items, key=lambda x: (x["end"], x["filed"]))
+    # Choose the newest compatible filing across tags. A preferred legacy tag can
+    # disappear after an issuer changes its presentation (NVDA did in FY 2023).
+    anchor, revenue_tag = max(revenue_items, key=lambda pair: (pair[0]["end"], pair[0]["filed"]))
     accession, period_end = anchor["accn"], anchor["end"]
     if not anchor.get("start"):
         raise ValueError("Annual revenue must declare a fiscal period start.")

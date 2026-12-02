@@ -1,5 +1,7 @@
 # Requirements tracker — Phase 03.1 (2026-12-01)
 
+**Current Phase 03.4 status (2026-12-02): technical NOT READY.** The tables below preserve earlier phase assessments; their 88-test and browser-pending statements are historical. The current test count and actual browser acceptance results are in [release readiness](release-readiness.md). NVDA recovery, preliminary valuation and narrative research passed a later browser retest; other core Live workflows remain unverified. No rubric points are claimed.
+
 Governing reference: [student-supplied consolidated transcription](../requirements/capstone-requirements.md), not original instructor files. **Implemented** means code exists; **tested** cites actual checks. Neither means a rubric criterion is fully satisfied. Original Project 2 mandate, 15-year horizon and REVIEW HOLD remain.
 
 ## Seven mandatory requirements

@@ -4,6 +4,8 @@ AI tools and purposes: Codex assisted implementation, documentation and test exe
 
 A local, browser-based research and portfolio platform for an investment committee analyst. It connects fundamental valuation to portfolio risk and explicit policy gates, then separates the suggested investment action from the system-use assessment. The [governing requirements](requirements/capstone-requirements.md) are a student-supplied consolidated transcription.
 
+**Phase 03.4 technical release status: NOT READY (2026-12-02).** Actual Chrome testing found incomplete Live research coverage and untested core Live workflows. NVDA's stale SEC annual-tag selection and missing capex path were corrected; a later browser run produced an unapproved preliminary DCF and SEC narrative report. The clean-copy offline Demo path passed. See the [release acceptance record](docs/release-readiness.md). A passing test suite does not imply financial or academic approval.
+
 ## Launch
 
 Use Python **3.14** (tested with 3.14.7). On macOS or Linux:
@@ -61,7 +63,7 @@ node tests/frontend_smoke.js             # optional DOM smoke harness
 .venv/bin/python -m scripts.build_reference_output
 ```
 
-The Phase 03.2 run passed **93 Python tests** and the optional DOM harness rendered all seven routes. A headless Chrome check confirmed the populated Demo dashboard and REVIEW HOLD; interactive Live Research browser inspection and full browser-ready timing remain pending. [webapp/server.py](webapp/server.py) serves the custom HTML/CSS/JS and JSON API; [webapp/service.py](webapp/service.py) orchestrates workflows; [workbench/](workbench/) contains portfolio, DCF, data, AI and decision controls; [model/](model/) retains the Project 1 IBM engine; [portfolio_engine.py](portfolio_engine.py) retains the Project 2 reference engine; [app.py](app.py) is the Streamlit backup. The [architecture](docs/architecture-proposal.md), [source audit](docs/repository-audit.md) and [validation record](docs/validation-and-ai-use.md) document provenance and limits.
+The final isolated test count and actual Chrome acceptance results are in [release readiness](docs/release-readiness.md). Chrome clicks confirmed the Demo dashboard, IBM research, selected portfolio edits and two simulation funding modes, plus partial Live AAPL/MSFT/NVDA and Assistant behavior. Interactive acceptance remains incomplete. [webapp/server.py](webapp/server.py) serves the custom HTML/CSS/JS and JSON API; [webapp/service.py](webapp/service.py) orchestrates workflows; [workbench/](workbench/) contains portfolio, DCF, data, AI and decision controls; [model/](model/) retains the Project 1 IBM engine; [portfolio_engine.py](portfolio_engine.py) retains the Project 2 reference engine; [app.py](app.py) is the Streamlit backup.
 # Phase 03.2 research workflow (2026-12-01)
 
 From the repository root, run `./run.sh`, then open `http://127.0.0.1:8765` (or use `FIN439_PORT` to change the port). Demo needs no credentials. For Live, place existing `GENAI_API_KEY`, `SEC_USER_AGENT`, and optional `ALPHA_VANTAGE_API_KEY` in ignored `.env`. Use Research → ticker → Analyze. Purdue chooses bounded read tools; SEC facts and 10-K/10-Q passages are primary evidence. Review AI findings and DCF assumptions before calculation; Simulation requires an explicit new-security mandate amendment and all mandatory gates.
