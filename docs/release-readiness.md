@@ -1,6 +1,6 @@
 # Phase 03.4 release acceptance record — 2026-12-02
 
-**Technical status: NOT READY.** Audited local and GitHub remote base commit `d058f46` on `main` (verified 2026-12-02); this record describes subsequent corrections until its final commit is recorded. Student submission readiness is separate and remains pending. Several core Live workflows have not yet been demonstrated end to end. A passing test suite does not clear those gaps.
+**Technical status: NOT READY.** Audited local and GitHub remote base commit `d058f46` on `main` (verified 2026-12-02); this record describes corrections made after that base. Student submission readiness is separate and remains pending. Several core Live workflows have not yet been demonstrated end to end. A passing test suite does not clear those gaps.
 
 ## Environment and dependencies
 
