@@ -105,7 +105,7 @@ class WebAppTests(unittest.TestCase):
              patch.object(service, "calculate_custom_dcf", return_value={
                  "context_id": "server", "valuation": {"value_per_share": 10}}):
             with self.assertRaisesRegex(ValueError, "server-recomputed"):
-                service.simulate({**body, "valuation": {"ticker": "ZZZZ",
+                service.simulate({**body, "valuation": {"ticker": "ZZZZ", "review_status": "approved",
                     "approved_inputs": {"revenue_millions": 100}, "context_id": "browser",
                     "valuation": {"value_per_share": 999}}})
 

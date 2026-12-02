@@ -49,3 +49,9 @@ Live AAPL/MSFT SEC facts, Alpha quotes and adjusted price histories were retriev
 - Verified: live AAPL and MSFT source-grounded reports, SEC annual facts, quotes and adjusted histories. Findings remain pending human disposition. The existing 88 tests plus five new tests pass (93 total).
 - Outstanding for grading: original instructor artifact comparison, student-owned AI challenge and dispositions, independent financial verification, approved mandate amendments, AI-off Locked Changed-Input prediction, and final committee/system judgments. The required AI-off prediction was not generated.
 - Live DCF prefill uses reported SEC facts and historical growth/margin benchmarks. WACC, terminal growth, working capital and cash reserve defaults are explicitly illustrative and still need independent support and user approval; no source-supported AI forecast recommendation is represented as verified.
+
+## Phase 03.3 status (2026-12-01)
+
+- Implemented same-period alternative XBRL recovery, original-filing D&A extraction with strict matching, labeled constructed D&A and partial working-capital proxies, source-cited Purdue forecasts, and automatic preliminary bear/base/bull DCF with sensitivities.
+- AAPL and MSFT generated preliminary valuations from cached provider evidence and previously live, revalidated Purdue forecasts. Both remain unapproved; MSFT's $39.0 billion D&A is constructed from two reported components, not a single reported D&A line. The original filing's broader $38.534 billion adjustment is shown separately.
+- The 93-test baseline plus four focused tests pass (97). Material evidence, assumption approval, valuation recency, mandate and decision gates remain in force. Student-owned validation and Phase 04 artifacts remain pending.

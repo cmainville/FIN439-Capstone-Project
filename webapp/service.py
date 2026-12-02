@@ -29,6 +29,8 @@ from workbench.demo import demo_allocation, load_demo_moments, original_mandate
 from workbench.portfolio import (InvestorMandate, PriceHistory, assess, estimate,
                                  optimize_min_volatility, weight_vector)
 from workbench.reference import ibm_reference
+from workbench.valuation_prepare import (ForecastError, extract_filing_da, recover_inputs,
+                                         propose_assumptions, validate_assumptions)
 from . import cache
 from .market import history_for
 from .sec_filings import filing_passages
@@ -318,6 +320,127 @@ def _sec_evidence(ticker: str, report: dict) -> dict[str, str]:
             for name, item in report["facts"].items()}
 
 
+def _prepare_preliminary(ticker: str, sec: dict, report: dict, quote: dict | None,
+                         evidence: dict[str, str], model: str, *, refresh: bool = False) -> dict:
+    """Prepare a clearly unapproved DCF from recovered facts and checked AI forecasts."""
+    prepared = recover_inputs(sec, report)
+    facts, recovery = prepared["facts"], prepared["recovery"]
+    extraction_failure = None
+    if "depreciation_amortization" not in facts:
+        try:
+            located = extract_filing_da(model, report, filing_passages(sec, os.environ.get("SEC_USER_AGENT", "")))
+            if located:
+                facts["depreciation_amortization"] = {"value": located["value"], "tag": located["definition"],
+                    "unit": "USD", "start": report["facts"]["revenue"]["start"], "end": report["period_end"]}
+                recovery["depreciation_amortization"] = located
+        except Exception as exc:
+            extraction_failure = f"{type(exc).__name__}: {str(exc)[:160]}"
+    required = ("revenue", "depreciation_amortization", "capital_expenditures", "cash",
+                "debt_current", "debt_noncurrent", "diluted_shares")
+    missing = [name for name in required if name not in facts]
+    if not quote:
+        missing.append("reference_price")
+    if "working_capital_investment" not in recovery:
+        missing.append("working_capital_investment")
+    result = {"recovery": recovery, "missing": missing, "extraction_failure": extraction_failure,
+              "forecast": None,
+              "preliminary_valuation": None}
+    if missing:
+        return result
+    revenue = facts["revenue"]["value"]
+    if revenue <= 0:
+        result["missing"].append("positive_revenue")
+        return result
+    sources = dict(evidence or {})
+    for entry in recovery.values():
+        for source_id in entry.get("source_ids", []):
+            tag = source_id.rsplit("-", 1)[-1]
+            value = entry.get("components", {}).get(tag, entry.get("value"))
+            sources[source_id] = entry.get("source_passage") or (f"SEC XBRL {ticker}; 10-K accession {report['accession']}; "
+                f"FY {report['facts']['revenue']['start']} to {report['period_end']}; "
+                f"filed {report['filed']}; {tag} {value} USD. Definition: {entry['definition']}")
+    if recovery.get("depreciation_amortization", {}).get("status") == "constructed_estimate":
+        # Original cash-flow statement is a separate check, never silently equated to D&A.
+        try:
+            for passage in filing_passages(sec, os.environ.get("SEC_USER_AGENT", "")):
+                if passage["section"] in {"cash_flow_statement", "depreciation_footnote"} and passage["form"] == "10-K":
+                    sources[passage["id"]] = passage["passage"]
+                    if passage["section"] == "depreciation_footnote":
+                        recovery["depreciation_amortization"].setdefault("footnote_sources", []).append(passage["id"])
+                    match = (re.search(r"Depreciation, amortization, and other\s+([\d,]+)",
+                                       passage["passage"], re.I)
+                             if passage["section"] == "cash_flow_statement" else None)
+                    if match and re.search(r"\bin millions\b", passage["passage"], re.I):
+                        recovery["depreciation_amortization"]["filing_cross_check"] = {
+                            "value_usd": float(match.group(1).replace(",", "")) * 1e6,
+                            "definition": "Cash-flow adjustment includes other items; not substituted for D&A.",
+                            "source_id": passage["id"], "url": passage["url"]}
+        except Exception:
+            pass
+    growth = _historical_revenue_growth(sec, report)
+    margin = facts["operating_income"]["value"] / revenue if facts.get("operating_income") else None
+    tax = (facts["tax_expense"]["value"] / facts["pretax_income"]["value"]
+           if facts.get("tax_expense") and facts.get("pretax_income") and facts["pretax_income"]["value"] > 0 else None)
+    benchmarks = {"revenue_usd": revenue, "historical_revenue_growth": growth,
+                  "historical_operating_margin": margin, "historical_effective_tax_rate": tax,
+                  "da_to_revenue": facts["depreciation_amortization"]["value"] / revenue,
+                  "capex_to_revenue": facts["capital_expenditures"]["value"] / revenue,
+                  "core_working_capital_to_revenue": recovery["working_capital_investment"]["value"] / revenue,
+                  "cash_usd": facts["cash"]["value"], "reference_price": quote["price"],
+                  "fiscal_period_end": report["period_end"]}
+    identity = f"{ticker}:{report['accession']}:{quote['as_of']}"
+    forecast = None if refresh else cache.read("assumptions", identity, ttl_seconds=4 * 3600)
+    if not forecast and not refresh:
+        # Phase 03.3 first stored a source-digest key. New filing passages can add
+        # evidence without invalidating an unchanged, already cited SEC source.
+        variants = [sources, {k: v for k, v in sources.items() if not k.endswith("-depreciation_footnote")},
+                    {k: v for k, v in sources.items() if not k.endswith("-cash_flow_statement")},
+                    {k: v for k, v in sources.items() if not k.endswith(("-depreciation_footnote", "-cash_flow_statement"))}]
+        for variant in variants:
+            old = cache.read("assumptions", identity + ":" + digest(variant), ttl_seconds=4 * 3600)
+            if old:
+                forecast = old
+                break
+    if forecast:
+        try:
+            forecast = {**forecast, "drivers": validate_assumptions(forecast["response"], sources, benchmarks),
+                        "delivery": "private_cache"}
+            cache.write("assumptions", identity, forecast)
+        except (AIError, KeyError, TypeError):
+            forecast = None
+    if not forecast:
+        try:
+            forecast = propose_assumptions(model, ticker, sources, benchmarks)
+        except ForecastError as exc:
+            cache.write("failure", f"forecast:{ticker}:{report['accession']}",
+                        {"ticker": ticker, "accession": report["accession"],
+                         "attempts": exc.attempts, "failure": str(exc),
+                         "retrieved_at": cache.stamp()})
+            raise
+        forecast["delivery"] = "live_api"
+        cache.write("assumptions", identity, forecast)
+    drivers = {key: item["value"] for key, item in forecast["drivers"].items()}
+    fields = {"as_of": date.today().isoformat(), "source_note":
+              f"SEC 10-K {report['accession']} FY {report['period_end']}; recovered inputs and unapproved Purdue forecast assumptions; see recovery and forecast evidence.",
+              "business_type": "operating_company", "revenue_millions": revenue / 1e6,
+              "growth": drivers["growth"], "operating_margin": drivers["operating_margin"],
+              "tax_rate": drivers["tax_rate"], "da_millions": drivers["da_to_revenue"] * revenue / 1e6,
+              "capex_millions": drivers["capex_to_revenue"] * revenue / 1e6,
+              "working_capital_millions": drivers["working_capital_to_revenue"] * revenue / 1e6,
+              "wacc": drivers["wacc"], "terminal_growth": drivers["terminal_growth"],
+              "cash_millions": facts["cash"]["value"] / 1e6,
+              "operating_cash_reserve_millions": drivers["cash_reserve_fraction"] * facts["cash"]["value"] / 1e6,
+              "debt_millions": (facts["debt_current"]["value"] + facts["debt_noncurrent"]["value"]) / 1e6,
+              "shares_millions": facts["diluted_shares"]["value"] / 1e6,
+              "reference_price": quote["price"], "reference_price_as_of": quote["as_of"]}
+    fields["driver_mode"] = "revenue_scaled"
+    preliminary = calculate_custom_dcf({"mode": "Live", "ticker": ticker, "preliminary": True,
+                                        "inputs": fields})
+    result.update({"forecast": forecast, "preliminary_valuation": preliminary,
+                   "benchmarks": benchmarks})
+    return result
+
+
 def research_lookup(ticker: str, *, mode: str = "Demo", refresh: bool = False,
                     run_ai: bool = True) -> dict:
     ticker = validate_ticker(ticker)
@@ -487,12 +610,28 @@ def research_lookup(ticker: str, *, mode: str = "Demo", refresh: bool = False,
                     "trace": locals().get("trace"), "attempts": locals().get("attempts", []),
                     "last_prompt": locals().get("prompt"), "last_response": locals().get("raw"),
                     "error": errors["Purdue GenAI"], "retrieved_at": cache.stamp()})
+    valuation_preparation = None
+    if sec and report and classification == "Stock":
+        try:
+            model = (ai_report or {}).get("model") or _ai_model()
+            valuation_preparation = _prepare_preliminary(ticker, sec, report, quote, evidence or {},
+                                                           model, refresh=refresh)
+            if valuation_preparation["preliminary_valuation"] and suggestions:
+                suggestions.update(valuation_preparation["preliminary_valuation"]["proposed_inputs"])
+                suggestions["ready_to_approve"] = True
+                suggestions["input_status"] = "mixed_reported_recovered_and_unapproved_forecast"
+        except Exception as exc:
+            errors["valuation preparation"] = f"{type(exc).__name__}: {str(exc)[:180]}"
+            valuation_preparation = {"recovery": recover_inputs(sec, report)["recovery"],
+                                     "missing": [], "forecast": None, "preliminary_valuation": None}
     status={"SEC": "available" if sec else "unavailable", "annual_facts":"available" if report else "unavailable",
             "company_overview":"available" if sec else "unavailable", "reference_quote":"available" if quote else "unavailable",
             "historical_prices":"available" if trend else "unavailable", "ai_research":"validated_pending_human_review" if ai_report else "unavailable"}
     return {"ticker":ticker,"name":(overview or {}).get("name") or (sec or {}).get("company") or CURATED.get(ticker,{}).get("name") or ticker,
         "description":(overview or {}).get("description", ""),"sector":(overview or {}).get("sector", ""),"classification":classification,
         "quote":quote,"annual_report":report,"suggestions":suggestions,"evidence":evidence,"disclosures":disclosures,
+        "valuation_preparation":valuation_preparation,
+        "preliminary_valuation":(valuation_preparation or {}).get("preliminary_valuation"),
         "price_trend":trend,"ai_research":ai_report,"warnings":[f"{k}: {v}" for k,v in errors.items()],"data_status":status,"diagnostics":errors,
         "source":"SEC EDGAR companyfacts/submissions/filings; Alpha Vantage quote/monthly prices with Yahoo fallback",
         "retrieved_at":date.today().isoformat(),"decision_use":"Numerical valuation requires complete verified inputs and explicit analyst approval."}
@@ -513,8 +652,10 @@ def demo_ibm_sensitivity(wacc_shift_points: float = 0.0, terminal_growth_percent
 
 
 def calculate_custom_dcf(payload: dict) -> dict:
-    if payload.get("mode") != "Live" or payload.get("approved") is not True:
-        raise ValueError("Live valuation requires explicit approval of reported inputs and analyst assumptions.")
+    preliminary = payload.get("preliminary") is True
+    approved = payload.get("approved") is True
+    if payload.get("mode") != "Live" or preliminary == approved:
+        raise ValueError("Choose either unapproved preliminary valuation or explicit user-approved valuation.")
     ticker = validate_ticker(str(payload.get("ticker", "")))
     fields = payload.get("inputs")
     if not isinstance(fields, dict):
@@ -543,26 +684,47 @@ def calculate_custom_dcf(payload: dict) -> dict:
         raise ValueError("SEC classification indicates a financial institution; standard operating FCFF is unsupported.")
     growth, margin, tax = (amount(name) for name in ("growth", "operating_margin", "tax_rate"))
     da, capex, nwc = (amount(name) for name in ("da_millions", "capex_millions", "working_capital_millions"))
+    driver_mode = fields.get("driver_mode", "flat")
+    if driver_mode not in {"flat", "revenue_scaled"}:
+        raise ValueError("Unknown forecast driver mode.")
+    revenue_base = amount("revenue_millions")
+    def flows(rate: float) -> tuple[tuple[float, ...], tuple[float, ...], tuple[float, ...]]:
+        levels = [(1 + rate) ** year if driver_mode == "revenue_scaled" else 1.0
+                  for year in range(1, 6)]
+        return (tuple(da * scale for scale in levels),
+                tuple(capex * scale for scale in levels),
+                tuple(nwc * scale for scale in levels))
+    base_da, base_capex, base_nwc = flows(growth)
     base = DCFInputs(ticker, as_of, source_note, "USD millions", "million shares",
-                     amount("revenue_millions"), (growth,) * 5, (margin,) * 5, tax,
-                     (da,) * 5, (capex,) * 5, (nwc,) * 5,
+                     revenue_base, (growth,) * 5, (margin,) * 5, tax,
+                     base_da, base_capex, base_nwc,
                      amount("wacc"), amount("terminal_growth"), amount("cash_millions"),
                      amount("operating_cash_reserve_millions"), amount("debt_millions"),
                      amount("shares_millions"), amount("reference_price"),
                      business_type=business)
     scenarios = value_scenarios({
-        "bear": replace(base, revenue_growth=(growth - .02,) * 5, operating_margins=(margin - .02,) * 5),
+        "bear": replace(base, revenue_growth=(growth - .02,) * 5, operating_margins=(margin - .02,) * 5,
+                        depreciation_amortization=flows(growth - .02)[0],
+                        capital_expenditures=flows(growth - .02)[1],
+                        working_capital_investment=flows(growth - .02)[2]),
         "base": base,
-        "bull": replace(base, revenue_growth=(growth + .02,) * 5, operating_margins=(margin + .02,) * 5)})
+        "bull": replace(base, revenue_growth=(growth + .02,) * 5, operating_margins=(margin + .02,) * 5,
+                        depreciation_amortization=flows(growth + .02)[0],
+                        capital_expenditures=flows(growth + .02)[1],
+                        working_capital_investment=flows(growth + .02)[2])})
     grid = sensitivity(base, (base.wacc - .01, base.wacc, base.wacc + .01),
                        (base.terminal_growth - .01, base.terminal_growth, base.terminal_growth + .01))
     return {"ticker": ticker, "mode": "Live", "as_of": as_of.isoformat(),
             "reference_price_as_of": str(fields.get("reference_price_as_of", as_of.isoformat())),
             "valuation": scenarios["base"],
             "range": {case: result["value_per_share"] for case, result in scenarios.items()},
-            "sensitivity": grid, "approved_inputs": fields,
-            "context_id": digest({"ticker": ticker, "inputs": fields, "approved": True}),
-            "note": "Five-year standardized operating FCFF; analyst-approved inputs, not a three-statement model."}
+            "sensitivity": grid, "approved_inputs": fields if approved else None,
+            "proposed_inputs": fields if preliminary else None,
+            "review_status": "approved" if approved else "preliminary_unapproved",
+            "context_id": digest({"ticker": ticker, "inputs": fields, "approved": approved}),
+            "note": "Five-year standardized operating FCFF; " +
+                    ("analyst-approved inputs" if approved else "unapproved forecast assumptions") +
+                    ", not a three-statement model."}
 
 
 def _funded_trade(before: dict[str, float], ticker: str, target: float,
@@ -663,7 +825,8 @@ def simulate(payload: dict) -> dict:
         source = f"{history.source}; {estimates.observation_start}–{estimates.observation_end}; retrieved {history.retrieved_at}"
         valuation_record = payload.get("valuation")
         valuation_gate = None
-        if isinstance(valuation_record, dict) and valuation_record.get("ticker") == ticker:
+        if (isinstance(valuation_record, dict) and valuation_record.get("ticker") == ticker and
+                valuation_record.get("review_status") == "approved"):
             inputs = valuation_record.get("approved_inputs")
             if isinstance(inputs, dict):
                 recalculated = calculate_custom_dcf({"mode": "Live", "ticker": ticker,
@@ -785,7 +948,9 @@ def _review_status(record: dict, case_id: str, ticker: str, mode: str) -> str:
                 match = re.search(r"\d{10}-\d{2}-\d{6}", source_id)
                 if not match:
                     return "pending"
-                cached = cache.read("filing", match.group() + ":v2", ttl_seconds=7 * 86400)
+                cached = (cache.read("filing", match.group() + ":v4", ttl_seconds=7 * 86400) or
+                          cache.read("filing", match.group() + ":v3", ttl_seconds=7 * 86400) or
+                          cache.read("filing", match.group() + ":v2", ttl_seconds=7 * 86400))
                 if not cached or not any(p.get("id") == source_id and p.get("ticker") == ticker and
                         p.get("passage") == passage and p.get("filed", "") <= date.today().isoformat()
                         for p in cached.get("passages", [])):

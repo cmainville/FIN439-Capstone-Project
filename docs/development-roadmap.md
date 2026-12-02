@@ -13,3 +13,7 @@ The Phase 03 example remains illustrative: a verified **historical estimation sa
 # Phase 03.2 completion checkpoint (2026-12-01)
 
 Implemented and tested the bounded native Purdue research path, SEC narrative extraction, valuation record recomputation, and explicit simulation mandate amendment. Live AAPL/MSFT findings are validation-passing but require human interpretation and disposition. Retain Phase 04 as a separate student-owned stage: AI-off Locked Changed-Input prediction, independent verification, official rubric comparison and final judgments are not completed here.
+
+## Phase 03.3 checkpoint (2026-12-01)
+
+Live Analyze now performs bounded D&A recovery, AI forecast proposal and preliminary bear/base/bull valuation. AAPL and MSFT preliminary values were calculated with unapproved assumptions; both retain review and decision gates. The 97-test suite passes. Phase 04 remains separate and has not begun.

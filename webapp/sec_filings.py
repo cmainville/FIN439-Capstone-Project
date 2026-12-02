@@ -37,6 +37,8 @@ HEADINGS = {
     "mda": r"item\s*7\.?\s*management.s discussion and analysis",
     "segments": r"(?:segment information|operating segments)",
     "developments": r"(?:recent developments|business developments)",
+    "cash_flow_statement": r"adjustments to reconcile net income to net cash from operations",
+    "depreciation_footnote": r"during fiscal years \d{4}, \d{4}, and \d{4}, depreciation expense",
 }
 
 
@@ -73,7 +75,7 @@ def filing_passages(sec: dict, user_agent: str, *, max_filings: int = 2,
             break
     passages = []
     for filing in chosen:
-        identity = filing["accession"] + ":v2"
+        identity = filing["accession"] + ":v4"
         stored = cache.read("filing", identity, ttl_seconds=7 * 86400)
         if stored is not None:
             passages.extend(stored.get("passages", []))
@@ -94,7 +96,8 @@ def filing_passages(sec: dict, user_agent: str, *, max_filings: int = 2,
                           len(re.findall(r"\bitem\s+\d", text[item.end():item.end()+1000], re.I)) < 4), None)
             if not match:
                 continue
-            excerpt = text[match.end():match.end() + 2600].strip()
+            excerpt = (text[max(0, match.start()-350):match.end()+2100] if section == "cash_flow_statement"
+                       else text[match.end():match.end() + 2600]).strip()
             if len(excerpt) < 100:
                 continue
             rows.append({"id": f"SEC-{sec['ticker']}-{filing['accession']}-{section}",

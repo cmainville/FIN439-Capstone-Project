@@ -14,7 +14,7 @@ LOCK = threading.RLock()
 
 
 def _path(kind: str, identity: str) -> Path:
-    if kind not in {"market", "sec", "submissions", "filing", "overview", "quote", "research", "failure"}:
+    if kind not in {"market", "sec", "submissions", "filing", "overview", "quote", "research", "assumptions", "failure"}:
         raise ValueError("Unsupported cache type.")
     digest = hashlib.sha256(identity.encode()).hexdigest()
     return ROOT / f"{kind}-{digest}.json"
