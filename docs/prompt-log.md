@@ -3,6 +3,11 @@
 | ID | Date | Actor/tool | Request and outcome | Student disposition |
 | --- | --- | --- | --- | --- |
 | 001 | 2026-11-30 | Student → Codex (this interaction) | Phase 00 repository audit and project planning. Exact prompt below. Codex audited two read-only source snapshots and drafted Phase 00 docs; official capstone files were absent. | Concept, mandate, dates, model assumptions, allocation, AI design, and any later phase: **PENDING**. |
+| 036 | 2026-12-02 | Student → Codex; Codex → Purdue GenAI Studio | Phase 03.6 targeted Assistant/UI refinement. One actual MSFT Assistant question, “What material business risks should be monitored?”, used `gpt-oss:120b`. Two attempts produced eight accepted final findings and an unresolved material rejection from the earlier attempt. Exact model prompts, responses and validation are in ignored server-held private cache; they are not claimed as submitted evidence. | **PENDING**; no human disposition or investment approval. |
+
+## Phase 03.6 AI interaction and preservation
+
+`webapp/service.py::ai_interaction` preserves exact question, bounded recent user questions, evidence IDs, metric IDs, prompts, raw responses, model, validation and corrective attempts in a private server record. The question above was a developer API check, not a student's AI-output challenge. A sandboxed connection failed during Purdue model discovery; a permitted network call succeeded. The response is not reproduced here because the exact trace is in ignored private cache, and no shareable Live evidence artifact was prepared. The shareable historical IBM record remains separately labeled as recorded. Student-owned validation, AI-off prediction and final judgment remain pending.
 
 ## Interaction 001 — exact user prompt
 

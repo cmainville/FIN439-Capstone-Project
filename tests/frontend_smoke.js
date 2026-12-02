@@ -4,6 +4,7 @@ const vm = require('vm');
 const assert = require('assert');
 
 const app = {innerHTML: ''};
+const listeners = {};
 const demo = {portfolio: {
   weights: {VTI:.4,VXUS:.25,XLE:.15,IWM:.05,IAU:.15},
   annual_return:.1374,volatility:.1327,drawdown:-.17,mandate_pass:true,
@@ -16,14 +17,15 @@ const context = vm.createContext({
   setTimeout,clearTimeout,performance:{now:()=>0},
   requestAnimationFrame:fn=>fn(),
   localStorage:{getItem:()=>null,setItem:()=>{}},
+  sessionStorage:{getItem:()=>null,setItem:()=>{}},
   window:{Plotly:null},
-  document:{getElementById:id=>id==='app'?app:null,addEventListener:()=>{},querySelector:()=>null,
+  document:{getElementById:id=>id==='app'?app:null,addEventListener:(type,fn)=>{listeners[type]=fn},querySelector:()=>null,
             body:{append:()=>{}}},
   fetch:async url=>({ok:true,json:async()=>url==='/api/demo'?demo:{connections:{}}}),
   AbortController
 });
 vm.runInContext(fs.readFileSync('webapp/static/app.js','utf8'),context);
-setTimeout(()=>{
+setTimeout(async()=>{
   for (const page of ['Home','Dashboard','Portfolio','Research','Simulation','AI Assistant','Settings','Methodology']) {
     vm.runInContext(`state.page=${JSON.stringify(page)}; render()`,context);
     assert(app.innerHTML.includes('<main'), `${page} did not render`);
@@ -35,8 +37,28 @@ setTimeout(()=>{
   assert(app.innerHTML.includes('Build from your preferences'), 'Live empty state missing');
   vm.runInContext(`state.page='Research';state.researchTicker='AAPL';state.research={ticker:'AAPL',name:'Apple',classification:'Stock',warnings:[],source:'SEC',retrieved_at:'2026-12-01',ai_research:{delivery:'private_cache',validated:{findings:[{kind:'business_model',claim:'Sells devices',evidence_id:'SEC-AAPL-id',excerpt:'Device filing passage',material:true}]},source_metadata:{}}};render()`,context);
   assert(app.innerHTML.includes('Business model') && app.innerHTML.includes('Principal risks'), 'Research sections missing');
-  assert(app.innerHTML.includes('No source-supported finding available'), 'Missing research evidence not disclosed');
+  assert(app.innerHTML.includes('Research report is incomplete'), 'Missing research evidence not disclosed');
   vm.runInContext(`state.research.preliminary_valuation={ticker:'AAPL',review_status:'preliminary_unapproved',range:{bear:80,base:100,bull:120},valuation:{value_per_share:100,valuation_upside:-.2,enterprise_value:1000,debt:100,equity_value:900,margin_of_safety:-.25,forecast:[]}};state.research.valuation_preparation={recovery:{depreciation_amortization:{status:'constructed_estimate',value:4000000,definition:'Same-period SEC components',source_ids:['SEC-AAPL-da']}},forecast:{drivers:{growth:{value:.05,rationale:'Historical growth',source_ids:['SEC-AAPL-revenue'],limitation:'Future uncertainty'}},model:'fixture',delivery:'private_cache'},missing:[]};render()`,context);
   assert(app.innerHTML.includes('Preliminary valuation') && app.innerHTML.includes('constructed_estimate'), 'Preliminary valuation evidence missing');
-  console.log('Eight pages render in the DOM harness; Home and Demo/Live navigation present.');
+  vm.runInContext(`state.page='AI Assistant';state.mode='Live';state.conversation=[
+    {role:'user',text:'What does the filing say?',context:assistantContext().key},
+    {role:'assistant',context:assistantContext().key,record:{model:'fixture',
+      validated:{findings:[{kind:'summary',claim:'Demand conditions warrant review',evidence_id:'SEC-AAPL-risk',excerpt:'Dated filing passage',metrics:{}}],
+      rejected:[{reason:'numerical prose must use a verified metric ID instead',material:true}],unresolved_material:true},
+      evidence:{'SEC-AAPL-risk':'Dated filing passage'},attempts:[{prompt:'fixture prompt',response:'fixture response'}]}}
+  ];render()`,context);
+  assert(app.innerHTML.includes('Ask AI') && app.innerHTML.includes('New Conversation'), 'Conversation controls missing');
+  assert(app.innerHTML.includes('Demand conditions warrant review'), 'Supported finding missing from answer');
+  assert(!app.innerHTML.includes('Active Context'), 'Legacy context panel remains');
+  assert(app.innerHTML.includes('<details') && app.innerHTML.includes('Validation and review'), 'Evidence panels missing');
+  assert(!app.innerHTML.split('<div class="answer-evidence">')[0].includes('numerical prose'), 'Technical rejection exposed in primary answer');
+  vm.runInContext(`state.researchTicker='MSFT';render()`,context);
+  assert(app.innerHTML.includes('Investment context changed'), 'Changed investment context was not marked');
+  await listeners.click({target:{closest:selector=>selector==='[data-action]'?{dataset:{action:'new-conversation'}}:null}});
+  assert.strictEqual(vm.runInContext('state.conversation.length',context),0,'New Conversation did not clear history');
+  assert(app.innerHTML.includes('What would you like to examine?'), 'Conversation reset empty state missing');
+  assert.strictEqual(vm.runInContext(`formatVerifiedMetric({value:2942000000,unit:'USD',definition:'revenue'})`,context),'$2.94B');
+  assert.strictEqual(vm.runInContext(`formatVerifiedMetric({value:.146,unit:'fraction',definition:'historical volatility'})`,context),'14.6%');
+  assert.strictEqual(vm.runInContext(`formatVerifiedMetric({value:.146,unit:'fraction',definition:'unitless ratio'})`,context),'0.146');
+  console.log('Eight pages, conversation UI, collapsed evidence, reset state and financial formatting passed in the DOM harness.');
 },0);
