@@ -23,3 +23,5 @@ Demo uses inherited Portfolio D prices and IBM DCF plus [derived six-security mo
 # Implemented Phase 03.2 extension
 
 `webapp/service.py::research_lookup` orchestrates Live research. `workbench/research_agent.py::run_research_agent` is the load-bearing AI tool loop: Purdue requests only five allowlisted read functions; Python executes and caches them. `webapp/sec_filings.py::filing_passages` extracts bounded 10-K/10-Q narrative with accession, filed date, URL and retrieval date. `workbench/ai.py::validate_response` checks source IDs and rejects numerical qualitative claims; Python attaches original passages. The browser receives a report and editable DCF inputs, never credentials. `calculate_custom_dcf` remains the sole Live FCFF calculator; `simulate` recomputes it from approved inputs and binds funding, mandate, data dates and policy to a case ID.
+
+The Research page groups findings by business, thesis, risk, catalyst and valuation topic, and shows when a category lacks source-supported evidence. Illustrative DCF defaults are labeled and require user approval; they are not reported facts or verified AI forecasts.

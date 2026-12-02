@@ -31,5 +31,8 @@ setTimeout(()=>{
   }
   vm.runInContext("state.mode='Live';state.page='Dashboard';render()",context);
   assert(app.innerHTML.includes('Build from your preferences'), 'Live empty state missing');
+  vm.runInContext(`state.page='Research';state.researchTicker='AAPL';state.research={ticker:'AAPL',name:'Apple',classification:'Stock',warnings:[],source:'SEC',retrieved_at:'2026-12-01',ai_research:{delivery:'private_cache',validated:{findings:[{kind:'business_model',claim:'Sells devices',evidence_id:'SEC-AAPL-id',excerpt:'Device filing passage',material:true}]},source_metadata:{}}};render()`,context);
+  assert(app.innerHTML.includes('Business model') && app.innerHTML.includes('Principal risks'), 'Research sections missing');
+  assert(app.innerHTML.includes('No source-supported finding available'), 'Missing research evidence not disclosed');
   console.log('Seven workspaces render in the DOM harness; Demo and Live navigation present.');
 },0);
