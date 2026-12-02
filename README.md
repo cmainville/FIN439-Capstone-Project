@@ -14,7 +14,7 @@ With Python **3.14** installed, run from this repository's root:
 ./run.sh
 ```
 
-Open **http://127.0.0.1:8765**. The script creates `.venv`, installs `requirements.txt`, and starts Uvicorn on localhost. Demo needs no credentials or external connection after installation. If port 8765 is occupied, run `FIN439_PORT=8766 ./run.sh`. Stop with Ctrl+C. On an iCloud-backed folder where `.venv` stalls, create a virtual environment outside the synchronized folder, install `requirements.txt`, set `PYTHONPATH` to this repository, and run `python -m uvicorn webapp.server:app --host 127.0.0.1 --port 8765 --no-access-log` from the repository root.
+Open **http://127.0.0.1:8765**. The launcher creates and reuses an isolated virtual environment in your local user cache, outside the iCloud-synced project folder. It installs the pinned requirements on first use and prints the URL **only after Uvicorn and both `/api/health` and `/api/demo` are ready**. First-time installation can take several minutes; later launches reuse the environment. A stalled isolated environment is preserved and rebuilt automatically. The old project `.venv`, `.env`, private caches and saved valuations are untouched. Demo needs no credentials or external connection after installation. If port 8765 is occupied, run `FIN439_PORT=8766 ./run.sh`. Stop with Ctrl+C. Dependency installation is bounded to five minutes and server readiness to 45 seconds, with a failure message if either does not complete.
 
 Windows PowerShell manual launch:
 
@@ -34,7 +34,7 @@ Research → ticker → **Analyze** retrieves available SEC facts and disclosure
 
 The AI Assistant accepts free-form questions about a company or active portfolio/case. It shows verified source and metric IDs, flags unsupported claims, and binds an actual reviewed response to a server-held simulation case. Human interpretation remains required. Manual exact-prompt AI response entry is an advanced fallback. No AI action can approve a trade or change policy.
 
-For Live, copy [.env.example](.env.example) to ignored `.env` and set existing `ALPHA_VANTAGE_API_KEY`, `GENAI_API_KEY` and a descriptive `SEC_USER_AGENT`. Credentials stay server-side; Settings reports configured status and separately tests supported price endpoints. Live services can be rate limited or unavailable; Demo is independent. The prior Streamlit app remains a backup via `.venv/bin/python -m streamlit run app.py`.
+For Live, copy [.env.example](.env.example) to ignored `.env` and set existing `ALPHA_VANTAGE_API_KEY`, `GENAI_API_KEY` and a descriptive `SEC_USER_AGENT`. Credentials stay server-side; Settings reports configured status and separately tests supported price endpoints. Live services can be rate limited or unavailable; Demo is independent. The prior Streamlit app remains a backup and can use the same isolated launcher environment.
 
 ## Financial and evidence boundaries
 
@@ -45,9 +45,9 @@ The [requirements transcription](requirements/capstone-requirements.md) has seve
 ## Developer checks
 
 ```bash
-.venv/bin/python -m unittest discover -s tests -q
+"$(python3.14 -c 'from scripts.launch import python_in,runtime_path; print(python_in(runtime_path()))')" -m unittest discover -s tests -q
 node --check webapp/static/app.js
 node tests/frontend_smoke.js
 ```
 
-Node is needed only for the lightweight frontend harness. These checks and the local FastAPI endpoint tests in [release readiness](docs/release-readiness.md) are **not** personal browser acceptance. The student must complete the checklist and separate academic requirements before claiming release or submission readiness.
+The older `.venv` may stall under iCloud; it is intentionally not used by `./run.sh`. Node is needed only for the lightweight frontend harness. These checks and the local FastAPI endpoint tests in [release readiness](docs/release-readiness.md) are **not** personal browser acceptance. The student must complete the checklist and separate academic requirements before claiming release or submission readiness.
