@@ -38,3 +38,8 @@ Governing reference: [student-supplied consolidated transcription](../requiremen
 | Edition A/B personal retention only; Markdown, not PDF | No Edition A/B submission; attach matching Markdown | Governing ruling recorded; final audit pending |
 
 Unverified original instructor documents, deadline and manifest template remain pending. No claimed test or live connection substitutes for student-authored independent verification or approval.
+
+
+## Phase 03.2 focused correction
+
+Live AAPL/MSFT SEC facts, Alpha quotes and adjusted price histories were retrieved; Alpha Overview returned a limit/entitlement response. Automatic Purdue research was attempted but rejected by source/numeric validation, so no AI report is counted as passed. See [actual provider record](phase032-data-check.md). Partial-data isolation and consolidated diagnostics are implemented; verified narrative disclosure retrieval and accepted AI evidence remain unresolved.

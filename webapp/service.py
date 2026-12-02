@@ -332,80 +332,102 @@ def research_lookup(ticker: str, *, mode: str = "Demo", refresh: bool = False) -
     if mode != "Live":
         raise ValueError("Unknown operating mode.")
     warnings = []
+    errors = {}
     overview = quote = sec = report = None
-    for label, getter in (("overview", lambda: _alpha_cached("overview", ticker, refresh)),
-                          ("quote", lambda: _alpha_cached("quote", ticker, refresh)),
-                          ("SEC", lambda: _cached_sec(ticker, refresh))):
+    for label, getter in (("SEC", lambda: _cached_sec(ticker, refresh)),
+                          ("overview", lambda: _alpha_cached("overview", ticker, refresh)),
+                          ("quote", lambda: _alpha_cached("quote", ticker, refresh))):
         try:
             result = getter()
-            if label == "overview": overview = result
-            elif label == "quote": quote = result
-            else: sec = result
-        except (DataProviderError, ValueError, OSError, __import__("requests").RequestException) as exc:
-            warnings.append(f"{label} unavailable ({type(exc).__name__}); no value was invented.")
-    if sec is not None:
+            if label == "SEC": sec = result
+            elif label == "overview": overview = result
+            else: quote = result
+        except Exception as exc:
+            # Provider failures are isolated and summarized without URLs, headers or response bodies.
+            errors[label] = f"{type(exc).__name__}: {str(exc)[:180]}"
+    if sec:
         try:
             report = annual_sec_operating_inputs(sec, available_by=date.today())
         except ValueError as exc:
-            warnings.append(f"Annual SEC inputs unavailable: {exc}")
-    price_trend = None
+            errors["SEC annual facts"] = str(exc)
+    trend = None
     try:
-        price_history = history_for((ticker,), provider="auto")
-        frame = price_history["history"].prices.tail(36)
-        price_trend = {"dates": [index.date().isoformat() for index in frame.index],
-                       "adjusted_closes": [float(x) for x in frame[ticker]],
-                       "source": price_history["history"].source,
-                       "retrieved_at": price_history["retrieved_at"]}
-    except (DataProviderError, ValueError) as exc:
-        warnings.append(f"Adjusted price trend unavailable ({type(exc).__name__}).")
-    provider_type = str(overview.get("asset_type", "")).upper() if overview else ""
+        market = history_for((ticker,), provider="auto")
+        frame = market["history"].prices.tail(36)
+        trend = {"dates": [i.date().isoformat() for i in frame.index],
+                 "adjusted_closes": [float(x) for x in frame[ticker]],
+                 "source": market["history"].source, "retrieved_at": market["retrieved_at"]}
+    except Exception as exc:
+        errors["historical prices"] = f"{type(exc).__name__}: {str(exc)[:180]}"
     classification = _verified_type(ticker)
-    if classification == "Unverified":
-        warnings.append("Security classification is unverified; a stock cannot bypass valuation controls.")
     if overview and "FINANCIAL" in str(overview.get("sector", "")).upper():
         classification = "Unsupported financial institution"
-        warnings.append("Standard operating FCFF is inappropriate for this financial institution.")
     suggestions = None
     if report:
         facts = report["facts"]
         growth = _historical_revenue_growth(sec, report)
-        margin = (facts["operating_income"]["value"] / facts["revenue"]["value"]
-                  if "operating_income" in facts else None)
+        margin = facts["operating_income"]["value"] / facts["revenue"]["value"] if facts.get("operating_income") else None
         tax = (facts["tax_expense"]["value"] / facts["pretax_income"]["value"]
-               if "tax_expense" in facts and "pretax_income" in facts and
-               facts["pretax_income"]["value"] > 0 else None)
-        if tax is not None and not 0 <= tax <= 1:
-            tax = None
-        suggestions = {"revenue_millions": facts["revenue"]["value"] / 1e6,
-                       "growth": growth, "operating_margin": margin, "tax_rate": tax,
-                       "da_millions": facts.get("depreciation_amortization", {}).get("value", None),
-                       "capex_millions": facts.get("capital_expenditures", {}).get("value", None),
-                       "cash_millions": facts.get("cash", {}).get("value", None),
-                       "debt_millions": (facts["debt_current"]["value"] + facts["debt_noncurrent"]["value"]
-                                         if "debt_current" in facts and "debt_noncurrent" in facts else None),
-                       "shares_millions": facts.get("diluted_shares", {}).get("value", None),
-                       "reference_price": quote["price"] if quote else None,
-                       "reference_price_as_of": quote["as_of"] if quote else None,
-                       "wacc": None, "terminal_growth": None, "working_capital_millions": None,
-                       "operating_cash_reserve_millions": None}
-        for label in ("da_millions", "capex_millions", "cash_millions", "debt_millions", "shares_millions"):
-            if suggestions[label] is not None:
-                suggestions[label] /= 1e6
-        suggestions["ready_to_approve"] = (classification == "Stock" and
-            all(suggestions.get(key) is not None for key in ("revenue_millions", "growth", "operating_margin",
-               "tax_rate", "da_millions", "capex_millions", "cash_millions", "debt_millions",
-               "shares_millions", "reference_price")))
+               if facts.get("tax_expense") and facts.get("pretax_income") and facts["pretax_income"]["value"] > 0 else None)
+        if tax is not None and not 0 <= tax <= 1: tax = None
+        suggestions = {"revenue_millions": facts["revenue"]["value"]/1e6, "growth": growth,
+            "operating_margin": margin, "tax_rate": tax,
+            "da_millions": facts.get("depreciation_amortization", {}).get("value"),
+            "capex_millions": facts.get("capital_expenditures", {}).get("value"),
+            "cash_millions": facts.get("cash", {}).get("value"),
+            "debt_millions": (facts["debt_current"]["value"]+facts["debt_noncurrent"]["value"] if facts.get("debt_current") and facts.get("debt_noncurrent") else None),
+            "shares_millions": facts.get("diluted_shares", {}).get("value"),
+            "reference_price": quote["price"] if quote else None,
+            "reference_price_as_of": quote["as_of"] if quote else None,
+            "wacc": None,"terminal_growth": None,"working_capital_millions": None,"operating_cash_reserve_millions": None}
+        for key in ("da_millions","capex_millions","cash_millions","shares_millions"):
+            if suggestions[key] is not None: suggestions[key] /= 1e6
+        if suggestions["debt_millions"] is not None: suggestions["debt_millions"] /= 1e6
+        suggestions["ready_to_approve"] = classification == "Stock" and all(suggestions.get(k) is not None for k in
+            ("revenue_millions","growth","operating_margin","tax_rate","da_millions","capex_millions","cash_millions","debt_millions","shares_millions","reference_price"))
+    # Include primary SEC filing metadata and XBRL facts as auditable AI evidence.
     evidence = None
-    if report:
-        evidence = _sec_evidence(ticker, report)
-    return {"ticker": ticker, "name": (overview or {}).get("name") or CURATED.get(ticker, {}).get("name") or ticker,
-            "description": (overview or {}).get("description", ""), "sector": (overview or {}).get("sector", ""),
-            "classification": classification, "provider_type": provider_type,
-            "quote": quote, "annual_report": report, "suggestions": suggestions,
-            "evidence": evidence, "price_trend": price_trend, "warnings": warnings,
-            "source": "SEC companyfacts; Alpha Vantage overview/quote where available",
-            "retrieved_at": date.today().isoformat(),
-            "decision_use": "Review and approve complete reported inputs and analyst assumptions before calculating a decision-use DCF."}
+    disclosures = []
+    if sec:
+        evidence = {}
+        if report: evidence.update(_sec_evidence(ticker, report))
+        submissions = sec.get("submissions", {})
+        recent = submissions.get("filings", {}).get("recent", {})
+        forms = recent.get("form", []); accessions = recent.get("accessionNumber", []); filed = recent.get("filingDate", []); docs = recent.get("primaryDocument", [])
+        for i, form in enumerate(forms):
+            if form in {"10-K","10-Q","8-K"} and i < len(accessions) and i < len(filed):
+                accession=accessions[i]; url=f"https://www.sec.gov/Archives/edgar/data/{int(sec['cik'])}/{accession.replace('-', '')}/{docs[i]}" if i < len(docs) and docs[i] else ""
+                disclosures.append({"form":form,"filed":filed[i],"accession":accession,"url":url})
+                if report and form == "10-K": break
+        if not evidence:
+            evidence={f"SEC-{ticker}-filings":f"SEC issuer {sec.get('company',ticker)}; CIK {sec.get('cik')}; recent filings: "+"; ".join(f"{x['form']} filed {x['filed']} accession {x['accession']}" for x in disclosures[:8])}
+    ai_report = None
+    if evidence:
+        try:
+            prompt = make_prompt("equity_research", question=(f"Prepare an evidence-grounded equity research brief for {ticker}: business overview, competitive strengths, growth drivers, bullish and bearish considerations, material risks, catalysts, and valuation assumptions requiring review. Do not assert facts beyond the cited SEC evidence; distinguish inference from reported facts. Include exact evidence excerpts."), evidence=evidence)
+            model = _ai_model()
+            raw = call_purdue(prompt, model)
+            context = context_fingerprint({"mode":"Live","ticker":ticker,"evidence":evidence,"analysis_date":date.today().isoformat()})
+            try:
+                ai_result = process_response(prompt,raw,origin="api",model=model,role="equity_research",evidence=evidence,eligible_tickers={ticker},context_id=context)
+            except AIError:
+                # One constrained retry addresses common unsupported-number or excerpt failures.
+                prompt += "\nSTRICT RETRY: return qualitative claims only; quote verbatim substrings copied exactly from the evidence. Do not include any number in claims unless copied in that exact form from the cited evidence."
+                raw = call_purdue(prompt, model)
+                ai_result = process_response(prompt,raw,origin="api",model=model,role="equity_research",evidence=evidence,eligible_tickers={ticker},context_id=context)
+            ai_report = _ai_record(ai_result)
+            ai_report.update({"role":"equity_research","ticker":ticker,"evidence":evidence,"dispositions":[]})
+        except Exception as exc:
+            errors["Purdue GenAI"] = f"{type(exc).__name__}: {str(exc)[:180]}"
+    status={"SEC": "available" if sec else "unavailable", "annual_facts":"available" if report else "unavailable",
+            "company_overview":"available" if overview else "unavailable", "reference_quote":"available" if quote else "unavailable",
+            "historical_prices":"available" if trend else "unavailable", "ai_research":"pending"}
+    return {"ticker":ticker,"name":(overview or {}).get("name") or (sec or {}).get("company") or CURATED.get(ticker,{}).get("name") or ticker,
+        "description":(overview or {}).get("description", ""),"sector":(overview or {}).get("sector", ""),"classification":classification,
+        "quote":quote,"annual_report":report,"suggestions":suggestions,"evidence":evidence,"disclosures":disclosures,
+        "price_trend":trend,"ai_research":ai_report,"warnings":[f"{k}: {v}" for k,v in errors.items()],"data_status":status,"diagnostics":errors,
+        "source":"SEC EDGAR companyfacts/submissions; Alpha Vantage overview/quote; Alpha monthly prices with Yahoo fallback",
+        "retrieved_at":date.today().isoformat(),"decision_use":"Numerical valuation requires complete verified inputs and explicit analyst approval."}
 
 
 def demo_ibm_sensitivity(wacc_shift_points: float = 0.0, terminal_growth_percent: float = 2.5) -> dict:

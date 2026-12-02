@@ -274,10 +274,16 @@ def fetch_sec_companyfacts(ticker: str, user_agent: str, *, timeout: int = 20) -
     payload = facts_response.json()
     if payload.get("cik") != int(cik) or "facts" not in payload:
         raise ValueError("Malformed SEC companyfacts response.")
+    try:
+        submissions_response = requests.get(f"https://data.sec.gov/submissions/CIK{cik}.json", headers=headers, timeout=timeout)
+        submissions_response.raise_for_status()
+        submissions = submissions_response.json()
+    except Exception:
+        submissions = {}
     return {"ticker": ticker, "cik": cik, "company": payload.get("entityName", matches[0].get("title")),
             "source": f"SEC companyfacts CIK{cik}", "url": facts_response.url,
-            "retrieved_at": date.today().isoformat(),
-            "facts": payload["facts"]}
+            "retrieved_at": date.today().isoformat(), "facts": payload["facts"],
+            "submissions": submissions}
 
 
 def recent_sec_facts(payload: dict) -> list[dict]:
