@@ -102,7 +102,8 @@ def make_prompt(role: str, *, question: str, evidence: dict[str, str],
 
 
 def validate_response(raw: str, *, role: str, evidence: dict[str, str],
-                      eligible_tickers: set[str] | None = None) -> dict:
+                      eligible_tickers: set[str] | None = None,
+                      attach_excerpts: bool = False) -> dict:
     if role not in ROLES:
         raise ValueError("Unknown AI role.")
     try:
@@ -116,16 +117,22 @@ def validate_response(raw: str, *, role: str, evidence: dict[str, str],
         if not isinstance(finding, dict):
             raise AIError("Malformed finding.")
         claim, source_id, excerpt = (finding.get(k) for k in ("claim", "evidence_id", "excerpt"))
-        if (not all(isinstance(x, str) and x.strip() for x in (claim, source_id, excerpt)) or
-                source_id not in evidence or excerpt not in evidence[source_id] or
+        valid_text = isinstance(claim, str) and bool(claim.strip()) and isinstance(source_id, str) and bool(source_id.strip())
+        valid_excerpt = (attach_excerpts or (isinstance(excerpt, str) and bool(excerpt.strip()) and
+                                             source_id in evidence and excerpt in evidence[source_id]))
+        if (not valid_text or not valid_excerpt or
+                source_id not in evidence or
                 not isinstance(finding.get("material"), bool)):
             raise AIError("Finding has unsupported source, excerpt or materiality.")
         if role == "strategist" and finding.get("kind") not in {"rationale", "risk"}:
             raise AIError("Strategist findings need rationale or risk kind.")
         numbers = set(re.findall(r"(?<![A-Za-z])[-+]?\d+(?:\.\d+)?%?", claim))
+        if attach_excerpts and numbers:
+            raise AIError("Qualitative research findings must leave numerical claims to verified financial facts.")
         if not numbers.issubset(set(re.findall(r"(?<![A-Za-z])[-+]?\d+(?:\.\d+)?%?", evidence[source_id]))):
             raise AIError("Numerical claim is not in its cited source text.")
-        verified.append({"claim": claim, "evidence_id": source_id, "excerpt": excerpt,
+        verified.append({"claim": claim, "evidence_id": source_id,
+                         "excerpt": evidence[source_id] if attach_excerpts else excerpt,
                          "material": finding["material"], "kind": finding.get("kind", "research"),
                          "disposition": "pending"})
     tickers = []
@@ -147,9 +154,10 @@ def validate_response(raw: str, *, role: str, evidence: dict[str, str],
 
 def process_response(prompt: str, raw: str, *, origin: str, model: str, role: str,
                      evidence: dict[str, str], eligible_tickers: set[str] | None = None,
-                     context_id: str = "") -> AIResult:
+                     context_id: str = "", attach_excerpts: bool = False) -> AIResult:
     if origin not in {"api", "manual"}:
         raise ValueError("Origin must identify an actual API or manual response.")
     return AIResult(prompt, raw, origin, model,
-                    validate_response(raw, role=role, evidence=evidence, eligible_tickers=eligible_tickers),
+                    validate_response(raw, role=role, evidence=evidence, eligible_tickers=eligible_tickers,
+                                      attach_excerpts=attach_excerpts),
                     datetime.now(timezone.utc).isoformat(), context_id)

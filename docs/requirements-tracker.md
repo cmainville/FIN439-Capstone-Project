@@ -43,3 +43,8 @@ Unverified original instructor documents, deadline and manifest template remain 
 ## Phase 03.2 focused correction
 
 Live AAPL/MSFT SEC facts, Alpha quotes and adjusted price histories were retrieved; Alpha Overview returned a limit/entitlement response. Automatic Purdue research was attempted but rejected by source/numeric validation, so no AI report is counted as passed. See [actual provider record](phase032-data-check.md). Partial-data isolation and consolidated diagnostics are implemented; verified narrative disclosure retrieval and accepted AI evidence remain unresolved.
+# Phase 03.2 status (2026-12-01)
+
+- Implemented: native Purdue API function calls with account-visible `gpt-oss:120b`; bounded allowlisted local execution and structured-request fallback; SEC 10-K/10-Q passages; source IDs; automatic Analyze research; explicit DCF assumption approval; server-recomputed Live valuation; explicit new-security mandate amendment; policy-complete case fingerprint and case-bound data attestation.
+- Verified: live AAPL and MSFT source-grounded reports, SEC annual facts, quotes and adjusted histories. Findings remain pending human disposition. The existing 88 tests plus five new tests pass (93 total).
+- Outstanding for grading: original instructor artifact comparison, student-owned AI challenge and dispositions, independent financial verification, approved mandate amendments, AI-off Locked Changed-Input prediction, and final committee/system judgments. The required AI-off prediction was not generated.

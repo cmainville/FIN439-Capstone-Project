@@ -10,3 +10,6 @@
 | 04 Final documentation/submission | Student AI-off Locked Changed-Input record, student AI challenge, independent review and final memo, launch post, manifest, three videos/transcripts, Brightspace copies, grader access check | Not started |
 
 The Phase 03 example remains illustrative: a verified **historical estimation sample** is available, but no same-date IBM DCF refresh or approved mandate amendment exists. Phase 04 must not turn historical improvement into an authorized trade. No rubric points are presumed earned.
+# Phase 03.2 completion checkpoint (2026-12-01)
+
+Implemented and tested the bounded native Purdue research path, SEC narrative extraction, valuation record recomputation, and explicit simulation mandate amendment. Live AAPL/MSFT findings are validation-passing but require human interpretation and disposition. Retain Phase 04 as a separate student-owned stage: AI-off Locked Changed-Input prediction, independent verification, official rubric comparison and final judgments are not completed here.

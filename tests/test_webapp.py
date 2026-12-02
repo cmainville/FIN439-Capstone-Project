@@ -90,14 +90,24 @@ class WebAppTests(unittest.TestCase):
                 "weights": {"VTI": 1.0}, "benchmark": "IAU",
                 "profile": {"preference": "Stocks and ETFs"}, "classification": "ETF",
                 "classification_source": "browser claim", "constraints_approved": True,
-                "constraints": {"stock_cap": 5}, "data_attested": True}
+                "constraints": {"stock_cap": 5}, "data_attested": True,
+                "mandate_amendment": {"approved": True, "ticker": "ZZZZ"}}
         with patch.object(service, "history_for", return_value={"history": history}), \
              patch.object(service, "_verified_type", side_effect=lambda t: "ETF" if t in {"VTI", "IAU"} else "Unverified"):
             result = service.simulate(body)
+            changed_policy = service.simulate({**body, "minimum_margin_of_safety": 35})
             mandate = service._mandate({**body, "eligible": ["VTI", "ZZZZ"]}, tuple(history.prices.columns))
         self.assertIn("direct-stock limit", result["gates"]["gates"]["mandate"])
+        self.assertNotEqual(result["case_id"], changed_policy["case_id"])
         self.assertNotIn("IAU", mandate.eligible_universe)
         self.assertEqual(result["gates"]["candidate_status"], "NOT DECISION-READY")
+        with patch.object(service, "history_for", return_value={"history": history}), \
+             patch.object(service, "calculate_custom_dcf", return_value={
+                 "context_id": "server", "valuation": {"value_per_share": 10}}):
+            with self.assertRaisesRegex(ValueError, "server-recomputed"):
+                service.simulate({**body, "valuation": {"ticker": "ZZZZ",
+                    "approved_inputs": {"revenue_millions": 100}, "context_id": "browser",
+                    "valuation": {"value_per_share": 999}}})
 
     def test_manual_ai_fallback_requires_exact_prompt(self):
         with patch.object(service, "research_lookup", return_value={
