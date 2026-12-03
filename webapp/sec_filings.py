@@ -37,6 +37,8 @@ HEADINGS = {
     "mda": r"item\s*7\.?\s*management.s discussion and analysis",
     "segments": r"(?:segment information|operating segments)",
     "developments": r"(?:recent developments|business developments)",
+    "balance_sheet": r"(?:consolidated balance sheets|consolidated statements of financial position)",
+    "income_statement": r"consolidated statements of (?:income|operations|earnings)",
     "cash_flow_statement": r"adjustments to reconcile net income to net cash from operations",
     "depreciation_footnote": r"during fiscal years \d{4}, \d{4}, and \d{4}, depreciation expense",
 }
@@ -75,7 +77,7 @@ def filing_passages(sec: dict, user_agent: str, *, max_filings: int = 2,
             break
     passages = []
     for filing in chosen:
-        identity = filing["accession"] + ":v4"
+        identity = filing["accession"] + ":v5"
         stored = cache.read("filing", identity, ttl_seconds=7 * 86400)
         if stored is not None:
             passages.extend(stored.get("passages", []))

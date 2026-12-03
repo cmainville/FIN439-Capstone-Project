@@ -42,6 +42,12 @@ setTimeout(async()=>{
   assert(app.innerHTML.includes('Research report is incomplete'), 'Missing research evidence not disclosed');
   vm.runInContext(`state.research.preliminary_valuation={ticker:'AAPL',review_status:'preliminary_unapproved',range:{bear:80,base:100,bull:120},valuation:{value_per_share:100,valuation_upside:-.2,enterprise_value:1000,debt:100,equity_value:900,margin_of_safety:-.25,forecast:[]}};state.research.valuation_preparation={recovery:{depreciation_amortization:{status:'constructed_estimate',value:4000000,definition:'Same-period SEC components',source_ids:['SEC-AAPL-da']}},forecast:{drivers:{growth:{value:.05,rationale:'Historical growth',source_ids:['SEC-AAPL-revenue'],limitation:'Future uncertainty'}},model:'fixture',delivery:'private_cache'},missing:[]};render()`,context);
   assert(app.innerHTML.includes('Preliminary valuation') && app.innerHTML.includes('constructed_estimate'), 'Preliminary valuation evidence missing');
+  vm.runInContext(`state.research.suggestions={ready_to_approve:false};state.researchInputs={debt_millions:78.114,working_capital_millions:1.5,operating_cash_reserve_millions:2,tax_rate:.22,wacc:.09,terminal_growth:.025};render()`,context);
+  for(const [id,value] of [['dcf-debt_millions','78.114'],['dcf-working_capital_millions','1.5'],['dcf-operating_cash_reserve_millions','2'],['dcf-tax_rate','22.00']])
+    assert(app.innerHTML.includes(`id="${id}" type="number" value="${value}"`), `${id} did not receive prepared input`);
+  vm.runInContext(`state.research.valuation_preparation.valuation_failure='Nonpositive terminal FCFF';state.research.suggestions.ready_to_approve=false;render()`,context);
+  assert(app.innerHTML.includes('Calculation blocked') && app.innerHTML.includes('Nonpositive terminal FCFF'), 'Financial calculation failure was not explained');
+  assert(!app.innerHTML.includes('classification, annual data or quote'), 'Unrelated missing-input diagnosis shown for failed DCF');
   vm.runInContext(`state.mode='Demo';state.page='Research';state.research={ticker:'IBM',name:'IBM',valuation:{as_of:'2026-09-01',base:182.29},recorded_ai:{attempts:[]}};state.ibmSensitivity={value_per_share:182.29,margin_of_safety:-.2694};state.ibmWaccShift=0;state.ibmTerminal=2.5;render()`,context);
   const fields = {'ibm-wacc-shift':{value:'0'},'ibm-terminal':{value:'2'},
     'ibm-sensitivity-status':{innerHTML:''},'ibm-last-result':{dataset:{},querySelectorAll:()=>[{textContent:''},{textContent:''}]}};

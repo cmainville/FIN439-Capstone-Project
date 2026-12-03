@@ -361,7 +361,9 @@ def _historical_revenue_growth(sec: dict, report: dict) -> float | None:
     items = sec["facts"].get("us-gaap", {}).get(tag, {}).get("units", {}).get("USD", [])
     previous = [x for x in items if x.get("form") == "10-K" and x.get("fp") == "FY"
                 and x.get("end", "") < report["period_end"] and x.get("filed", "") <= date.today().isoformat()
-                and x.get("start") and x.get("val", 0) > 0]
+                and x.get("start") and x.get("val", 0) > 0
+                and 330 <= (date.fromisoformat(report["period_end"]) - date.fromisoformat(x["end"])).days <= 400
+                and 330 <= (date.fromisoformat(x["end"]) - date.fromisoformat(x["start"])).days <= 400]
     if not previous:
         return None
     prior = max(previous, key=lambda x: x["end"])
@@ -379,16 +381,17 @@ def _sec_evidence(ticker: str, report: dict) -> dict[str, str]:
 def _prepare_preliminary(ticker: str, sec: dict, report: dict, quote: dict | None,
                          evidence: dict[str, str], model: str, *, regenerate: bool = False) -> dict:
     """Prepare a clearly unapproved DCF from recovered facts and checked AI forecasts."""
+    prepared = recover_inputs(sec, report)
+    facts, recovery = prepared["facts"], prepared["recovery"]
+    preparation_version = 2
     snapshot_identity = (f"{ticker}:{report['accession']}:{quote['as_of']}:"
-                         f"{digest({'facts': report['facts'], 'price': quote['price']})}") if quote else None
+                         f"{digest({'version': preparation_version, 'facts': facts, 'price': quote['price']})}") if quote else None
     exact = cache.read("snapshot", snapshot_identity, ttl_seconds=30 * 86400) if snapshot_identity else None
-    if exact and not regenerate:
+    if exact and not regenerate and exact.get("metadata", {}).get("preparation_version") == preparation_version:
         saved = exact["preparation"]
         return {**saved, "snapshot": {**exact["metadata"], "delivery": "saved_snapshot"},
                 "snapshot_comparison": None}
     previous = exact or cache.read("snapshot", f"{ticker}:latest", ttl_seconds=30 * 86400)
-    prepared = recover_inputs(sec, report)
-    facts, recovery = prepared["facts"], prepared["recovery"]
     extraction_failure = None
     if "depreciation_amortization" not in facts:
         try:
@@ -399,18 +402,36 @@ def _prepare_preliminary(ticker: str, sec: dict, report: dict, quote: dict | Non
                 recovery["depreciation_amortization"] = located
         except Exception as exc:
             extraction_failure = f"{type(exc).__name__}: {str(exc)[:160]}"
-    required = ("revenue", "depreciation_amortization", "capital_expenditures", "cash",
-                "debt_current", "debt_noncurrent", "diluted_shares")
+    required = ("revenue", "cash", "debt_total", "diluted_shares")
     missing = [name for name in required if name not in facts]
     if not quote:
         missing.append("reference_price")
+    optional_missing = [name for name in ("operating_income", "depreciation_amortization",
+                        "capital_expenditures", "tax_expense", "pretax_income") if name not in facts]
+    if "debt_total" in facts:
+        optional_missing.extend(name for name in ("debt_current", "debt_noncurrent") if name not in facts)
     if "working_capital_investment" not in recovery:
-        missing.append("working_capital_investment")
+        optional_missing.append("historical_working_capital_proxy")
+    missing_explanations = {
+        "revenue": "No compatible annual SEC revenue fact was selected.",
+        "cash": "No same-filing unrestricted cash balance was verified.",
+        "debt_total": "No complete, reconciled interest-bearing debt total was verified; missing debt is not zero.",
+        "diluted_shares": "No same-year diluted share count was verified.",
+        "reference_price": "No dated unadjusted reference price was available.",
+    }
     result = {"recovery": recovery, "missing": missing, "extraction_failure": extraction_failure,
-              "forecast": None,
-              "preliminary_valuation": None}
-    if missing:
-        return result
+              "optional_missing": optional_missing, "financial_facts": facts,
+              "missing_reasons": {name: missing_explanations[name] for name in missing},
+              "forecast": None, "preliminary_valuation": None}
+    if any(name in missing for name in ("cash", "debt_total", "diluted_shares")):
+        try:
+            result["manual_source_passages"] = [
+                {key: passage[key] for key in ("id", "section", "url", "filed", "passage")}
+                for passage in filing_passages(sec, os.environ.get("SEC_USER_AGENT", ""))
+                if passage["form"] == "10-K" and passage["accession"] == report["accession"]
+                and passage["section"] in {"balance_sheet", "income_statement", "cash_flow_statement"}]
+        except Exception as exc:
+            result["filing_failure"] = type(exc).__name__
     revenue = facts["revenue"]["value"]
     if revenue <= 0:
         result["missing"].append("positive_revenue")
@@ -422,7 +443,7 @@ def _prepare_preliminary(ticker: str, sec: dict, report: dict, quote: dict | Non
             value = entry.get("components", {}).get(tag, entry.get("value"))
             sources[source_id] = entry.get("source_passage") or (f"SEC XBRL {ticker}; 10-K accession {report['accession']}; "
                 f"FY {report['facts']['revenue']['start']} to {report['period_end']}; "
-                f"filed {report['filed']}; {tag} {value} USD. Definition: {entry['definition']}")
+                f"filed {report['filed']}; {tag} {value} {('USD' if tag in entry.get('components', {}) else entry.get('unit', 'USD'))}. Definition: {entry['definition']}")
     if recovery.get("depreciation_amortization", {}).get("status") == "constructed_estimate":
         # Original cash-flow statement is a separate check, never silently equated to D&A.
         try:
@@ -443,18 +464,20 @@ def _prepare_preliminary(ticker: str, sec: dict, report: dict, quote: dict | Non
             pass
     growth = _historical_revenue_growth(sec, report)
     margin = facts["operating_income"]["value"] / revenue if facts.get("operating_income") else None
-    tax = (facts["tax_expense"]["value"] / facts["pretax_income"]["value"]
-           if facts.get("tax_expense") and facts.get("pretax_income") and facts["pretax_income"]["value"] > 0 else None)
+    tax = recovery.get("historical_effective_tax_rate", {}).get("value")
     benchmarks = {"revenue_usd": revenue, "historical_revenue_growth": growth,
                   "historical_operating_margin": margin, "historical_effective_tax_rate": tax,
-                  "da_to_revenue": facts["depreciation_amortization"]["value"] / revenue,
-                  "capex_to_revenue": facts["capital_expenditures"]["value"] / revenue,
-                  "core_working_capital_to_revenue": recovery["working_capital_investment"]["value"] / revenue,
-                  "cash_usd": facts["cash"]["value"], "reference_price": quote["price"],
+                  "da_to_revenue": facts["depreciation_amortization"]["value"] / revenue if facts.get("depreciation_amortization") else None,
+                  "capex_to_revenue": facts["capital_expenditures"]["value"] / revenue if facts.get("capital_expenditures") else None,
+                  "core_working_capital_to_revenue": None,
+                  "partial_working_capital_proxy_to_revenue": recovery["working_capital_investment"]["value"] / revenue if recovery.get("working_capital_investment") else None,
+                  "cash_usd": facts.get("cash", {}).get("value"), "reference_price": quote["price"] if quote else None,
                   "fiscal_period_end": report["period_end"]}
-    identity = f"{ticker}:{report['accession']}:{quote['as_of']}"
+    identity = snapshot_identity or f"{ticker}:{report['accession']}:no_quote:v{preparation_version}"
     new_financials = bool(previous and previous.get("metadata", {}).get("source_identity") != snapshot_identity)
-    forecast = None if regenerate or new_financials else cache.read("assumptions", identity, ttl_seconds=4 * 3600)
+    # The identity includes the recovered financial facts and quote. A valid
+    # proposal for this identity remains reusable even if its DCF was blocked.
+    forecast = None if regenerate else cache.read("assumptions", identity, ttl_seconds=4 * 3600)
     if not forecast and not regenerate and not new_financials:
         # Phase 03.3 first stored a source-digest key. New filing passages can add
         # evidence without invalidating an unchanged, already cited SEC source.
@@ -494,22 +517,33 @@ def _prepare_preliminary(ticker: str, sec: dict, report: dict, quote: dict | Non
               "capex_millions": drivers["capex_to_revenue"] * revenue / 1e6,
               "working_capital_millions": drivers["working_capital_to_revenue"] * revenue / 1e6,
               "wacc": drivers["wacc"], "terminal_growth": drivers["terminal_growth"],
-              "cash_millions": facts["cash"]["value"] / 1e6,
-              "operating_cash_reserve_millions": drivers["cash_reserve_fraction"] * facts["cash"]["value"] / 1e6,
-              "debt_millions": (facts["debt_current"]["value"] + facts["debt_noncurrent"]["value"]) / 1e6,
-              "shares_millions": facts["diluted_shares"]["value"] / 1e6,
-              "reference_price": quote["price"], "reference_price_as_of": quote["as_of"]}
+              "cash_millions": facts["cash"]["value"] / 1e6 if facts.get("cash") else None,
+              "operating_cash_reserve_millions": drivers["cash_reserve_fraction"] * facts["cash"]["value"] / 1e6 if facts.get("cash") else None,
+              "debt_millions": facts["debt_total"]["value"] / 1e6 if facts.get("debt_total") else None,
+              "shares_millions": facts["diluted_shares"]["value"] / 1e6 if facts.get("diluted_shares") else None,
+              "reference_price": quote["price"] if quote else None,
+              "reference_price_as_of": quote["as_of"] if quote else None}
     fields["driver_mode"] = "revenue_scaled"
-    preliminary = calculate_custom_dcf({"mode": "Live", "ticker": ticker, "preliminary": True,
-                                        "inputs": fields})
+    result["proposed_inputs"] = fields
+    result["forecast"] = forecast
+    if missing:
+        return result
+    try:
+        preliminary = calculate_custom_dcf({"mode": "Live", "ticker": ticker, "preliminary": True,
+                                            "inputs": fields})
+    except ValueError as exc:
+        result["valuation_failure"] = str(exc)
+        return result
     cache.write("preliminary", identity, preliminary)
-    result.update({"forecast": forecast, "preliminary_valuation": preliminary,
+    result.update({"preliminary_valuation": preliminary,
                    "benchmarks": benchmarks})
     metadata = {"snapshot_id": uuid4().hex, "ticker": ticker,
-                "source_identity": snapshot_identity, "accession": report["accession"],
+                "source_identity": snapshot_identity, "preparation_version": preparation_version,
+                "accession": report["accession"],
                 "period_end": report["period_end"], "filed": report["filed"],
                 "quote_as_of": quote["as_of"], "retrieved_at": cache.stamp(),
-                "reported_inputs": report["facts"], "constructed_estimates": recovery,
+                "reported_inputs": report["facts"], "recovered_inputs": facts,
+                "constructed_estimates": recovery,
                 "forecast_model": forecast.get("model"),
                 "forecast_response_id": digest(forecast.get("response", "")),
                 "calculation_version": "fcff-v1-revenue-scaled",
@@ -520,11 +554,11 @@ def _prepare_preliminary(ticker: str, sec: dict, report: dict, quote: dict | Non
         old = previous["metadata"]
         cache.write("snapshot", f"{ticker}:history:{old['snapshot_id']}", previous, max_files=200)
         old_drivers = (previous.get("preparation", {}).get("forecast") or {}).get("drivers", {})
-        old_inputs = old.get("reported_inputs", {})
+        old_inputs = old.get("recovered_inputs", old.get("reported_inputs", {}))
         comparison = {"previous_snapshot_id": old["snapshot_id"],
                       "previous_base": old["base_value"], "revised_base": metadata["base_value"],
                       "changed_financial_inputs": {name: {"previous": old_inputs.get(name),
-                          "revised": current} for name, current in report["facts"].items()
+                          "revised": current} for name, current in facts.items()
                           if old_inputs.get(name) != current},
                       "reference_price_change": {"previous": (previous.get("preparation", {})
                           .get("preliminary_valuation") or {}).get("reference_price"),
@@ -621,8 +655,7 @@ def research_lookup(ticker: str, *, mode: str = "Demo", refresh: bool = False,
         for key in ("da_millions","capex_millions","cash_millions","shares_millions"):
             if suggestions[key] is not None: suggestions[key] /= 1e6
         if suggestions["debt_millions"] is not None: suggestions["debt_millions"] /= 1e6
-        suggestions["ready_to_approve"] = classification == "Stock" and all(suggestions.get(k) is not None for k in
-            ("revenue_millions","growth","operating_margin","tax_rate","da_millions","capex_millions","cash_millions","debt_millions","shares_millions","reference_price"))
+        suggestions["ready_to_approve"] = False
     # SEC facts have one source ID per defined metric. Narrative passages are fetched on demand.
     evidence = None
     disclosures = []
@@ -726,18 +759,21 @@ def research_lookup(ticker: str, *, mode: str = "Demo", refresh: bool = False,
                 errors["forecast proposal"] = valuation_preparation["forecast_failure"][:180]
             if suggestions:
                 for name, field in (("depreciation_amortization", "da_millions"),
-                                    ("capital_expenditures", "capex_millions")):
-                    recovered = valuation_preparation["recovery"].get(name)
-                    if recovered and recovered.get("value") is not None:
-                        suggestions[field] = recovered["value"] / 1e6
-            if valuation_preparation["preliminary_valuation"] and suggestions:
-                suggestions.update(valuation_preparation["preliminary_valuation"]["proposed_inputs"])
-                suggestions["ready_to_approve"] = True
-                suggestions["input_status"] = "mixed_reported_recovered_and_unapproved_forecast"
+                                    ("capital_expenditures", "capex_millions"),
+                                    ("cash", "cash_millions"), ("debt_total", "debt_millions"),
+                                    ("diluted_shares", "shares_millions")):
+                    item = valuation_preparation.get("financial_facts", {}).get(name)
+                    if item and item.get("value") is not None:
+                        suggestions[field] = item["value"] / 1e6
+                suggestions.update(valuation_preparation.get("proposed_inputs") or {})
+                suggestions["ready_to_approve"] = bool(valuation_preparation["preliminary_valuation"])
+                suggestions["input_status"] = ("mixed_reported_recovered_and_unapproved_forecast"
+                    if valuation_preparation.get("forecast") else "reported_and_recovered_only")
         except Exception as exc:
             errors["valuation preparation"] = f"{type(exc).__name__}: {str(exc)[:180]}"
             valuation_preparation = {"recovery": recover_inputs(sec, report)["recovery"],
-                                     "missing": [], "forecast": None, "preliminary_valuation": None}
+                                     "missing": ["valuation_preparation_failed"],
+                                     "forecast": None, "preliminary_valuation": None}
     status={"SEC": "available" if sec else "unavailable", "annual_facts":"available" if report else "unavailable",
             "company_overview":"available" if sec else "unavailable", "reference_quote":"available" if quote else "unavailable",
             "historical_prices":"available" if trend else "unavailable", "ai_research":"validated_pending_human_review" if ai_report else "unavailable"}

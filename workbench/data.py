@@ -272,7 +272,9 @@ def fetch_sec_companyfacts(ticker: str, user_agent: str, *, timeout: int = 20) -
                                   headers=headers, timeout=timeout)
     facts_response.raise_for_status()
     payload = facts_response.json()
-    if payload.get("cik") != int(cik) or "facts" not in payload:
+    payload_cik = payload.get("cik")
+    if (isinstance(payload_cik, bool) or not str(payload_cik).isdigit() or
+            int(payload_cik) != int(cik) or not isinstance(payload.get("facts"), dict)):
         raise ValueError("Malformed SEC companyfacts response.")
     try:
         submissions_response = requests.get(f"https://data.sec.gov/submissions/CIK{cik}.json", headers=headers, timeout=timeout)
@@ -312,7 +314,8 @@ def annual_sec_operating_inputs(payload: dict, *, available_by: date) -> dict:
     operating cash reserve remain analyst inputs.
     """
     us = payload.get("facts", {}).get("us-gaap", {})
-    revenue_tags = ("RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues")
+    revenue_tags = ("RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues",
+                    "RevenueFromContractWithCustomerIncludingAssessedTax", "SalesRevenueNet")
     def candidates(tag: str, unit: str = "USD") -> list[dict]:
         return [x for x in us.get(tag, {}).get("units", {}).get(unit, [])
                 if x.get("form") == "10-K" and x.get("fp") == "FY" and x.get("accn")
