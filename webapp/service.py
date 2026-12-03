@@ -127,7 +127,7 @@ def _mandate(payload: dict, tickers: tuple[str, ...], *, demo: bool = False) -> 
     if profile["preference"] == "ETF-only" and any(_verified_type(t) != "ETF" for t in eligible):
         raise ValueError("ETF-only preference requires source-confirmed ETFs; change the preference before adding a stock or unverified security.")
     # Unverified securities remain subject to the conservative single-stock cap.
-    stocks = frozenset(t for t in eligible if _verified_type(t) != "ETF")
+    stocks = frozenset(t for t in tickers if _verified_type(t) != "ETF")
     # -100% is a technical inactive floor; it is displayed as no approved return floor.
     return InvestorMandate(profile["capital"], profile["objective"], profile["horizon"],
                            profile["risk"], fractional("return_floor") if limits.get("return_floor") is not None else -1.0,

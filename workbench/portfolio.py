@@ -23,7 +23,7 @@ class InvestorMandate:
     risk_tolerance: str  # Qualitative context only; never mapped to a hidden limit.
     annual_return_objective: float
     eligible_universe: tuple[str, ...]
-    stock_tickers: frozenset[str] = frozenset()
+    stock_tickers: frozenset[str] = frozenset()  # Classification in the estimation sample, independent of eligibility.
     max_stock_weight: float | None = None
     max_position_weight: float | None = None
     max_volatility: float | None = None
@@ -40,8 +40,8 @@ class InvestorMandate:
         universe = self.eligible_universe
         if not universe or len(set(universe)) != len(universe) or any(not t or t != t.strip() for t in universe):
             raise ValueError("Eligible tickers must be nonempty and unique.")
-        if not self.stock_tickers.issubset(universe):
-            raise ValueError("Stock tickers must be in the eligible universe.")
+        if any(not t or t != t.strip() for t in self.stock_tickers):
+            raise ValueError("Stock tickers must be nonblank.")
         for name in ("max_stock_weight", "max_position_weight", "max_volatility"):
             value = getattr(self, name)
             upper = math.inf if name == "max_volatility" else 1.0

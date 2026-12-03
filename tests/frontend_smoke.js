@@ -5,6 +5,7 @@ const assert = require('assert');
 
 const app = {innerHTML: ''};
 const listeners = {};
+let simulationRequest = null;
 const demo = {portfolio: {
   weights: {VTI:.4,VXUS:.25,XLE:.15,IWM:.05,IAU:.15},
   annual_return:.1374,volatility:.1327,drawdown:-.17,mandate_pass:true,
@@ -20,8 +21,9 @@ const context = vm.createContext({
   sessionStorage:{getItem:()=>null,setItem:()=>{}},
   window:{Plotly:null},
   document:{getElementById:id=>id==='app'?app:null,addEventListener:(type,fn)=>{listeners[type]=fn},querySelector:()=>null,
+            createElement:()=>({remove:()=>{}}),
             body:{append:()=>{}}},
-  fetch:async url=>({ok:true,json:async()=>url==='/api/demo'?demo:{connections:{}}}),
+  fetch:async (url,options)=>{if(url==='/api/simulate')simulationRequest=JSON.parse(options.body);return {ok:true,json:async()=>url==='/api/demo'?demo:url==='/api/research/ibm-sensitivity'?{value_per_share:170.18,margin_of_safety:-.3597}:url==='/api/simulate'?null:{connections:{}}}},
   AbortController
 });
 vm.runInContext(fs.readFileSync('webapp/static/app.js','utf8'),context);
@@ -40,6 +42,25 @@ setTimeout(async()=>{
   assert(app.innerHTML.includes('Research report is incomplete'), 'Missing research evidence not disclosed');
   vm.runInContext(`state.research.preliminary_valuation={ticker:'AAPL',review_status:'preliminary_unapproved',range:{bear:80,base:100,bull:120},valuation:{value_per_share:100,valuation_upside:-.2,enterprise_value:1000,debt:100,equity_value:900,margin_of_safety:-.25,forecast:[]}};state.research.valuation_preparation={recovery:{depreciation_amortization:{status:'constructed_estimate',value:4000000,definition:'Same-period SEC components',source_ids:['SEC-AAPL-da']}},forecast:{drivers:{growth:{value:.05,rationale:'Historical growth',source_ids:['SEC-AAPL-revenue'],limitation:'Future uncertainty'}},model:'fixture',delivery:'private_cache'},missing:[]};render()`,context);
   assert(app.innerHTML.includes('Preliminary valuation') && app.innerHTML.includes('constructed_estimate'), 'Preliminary valuation evidence missing');
+  vm.runInContext(`state.mode='Demo';state.page='Research';state.research={ticker:'IBM',name:'IBM',valuation:{as_of:'2026-09-01',base:182.29},recorded_ai:{attempts:[]}};state.ibmSensitivity={value_per_share:182.29,margin_of_safety:-.2694};state.ibmWaccShift=0;state.ibmTerminal=2.5;render()`,context);
+  const fields = {'ibm-wacc-shift':{value:'0'},'ibm-terminal':{value:'2'},
+    'ibm-sensitivity-status':{innerHTML:''},'ibm-last-result':{dataset:{},querySelectorAll:()=>[{textContent:''},{textContent:''}]}};
+  context.document.getElementById=id=>id==='app'?app:fields[id]||null;
+  listeners.input({target:{id:'ibm-terminal',value:'2',matches:()=>false}});
+  assert.strictEqual(vm.runInContext('state.ibmInputsDirty',context),true,'Edited input did not stale the result');
+  assert(fields['ibm-sensitivity-status'].innerHTML.includes('Recalculation needed'), 'Stale notice missing');
+  assert.strictEqual(fields['ibm-last-result'].dataset.outdated,'true','Last result not marked outdated');
+  vm.runInContext('render()',context);
+  assert(app.innerHTML.includes('Last calculated base value · outdated'), 'Stale result lost its label');
+  vm.runInContext(`navigate('Simulation')`,context);
+  assert.strictEqual(vm.runInContext('state.page',context),'Research','Stale result transferred into Simulation');
+  await listeners.click({target:{closest:selector=>selector==='[data-action]'?{dataset:{action:'recalc-ibm'}}:null}});
+  assert.strictEqual(vm.runInContext('state.ibmInputsDirty',context),false,'Recalculation did not clear stale status');
+  assert(app.innerHTML.includes('Edited base value') && app.innerHTML.includes('$170.18'), 'Recalculated result not displayed');
+  await vm.runInContext(`state.page='Simulation';evaluateSimulation()`,context);
+  assert.strictEqual(simulationRequest.terminal_growth_percent,2,'Simulation did not receive calculated terminal growth');
+  assert.strictEqual(simulationRequest.wacc_shift_points,0,'Simulation did not receive calculated WACC shift');
+  context.document.getElementById=id=>id==='app'?app:null;
   vm.runInContext(`state.page='AI Assistant';state.mode='Live';state.conversation=[
     {role:'user',text:'What does the filing say?',context:assistantContext().key},
     {role:'assistant',context:assistantContext().key,record:{model:'fixture',

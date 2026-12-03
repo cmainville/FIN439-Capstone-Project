@@ -1,0 +1,209 @@
+{
+  "method": "actual webapp.service.simulate backend; deterministic Demo; no provider calls",
+  "request": {
+    "mode": "Demo",
+    "ticker": "IBM",
+    "target_weight": 0.05,
+    "funding_method": "selected",
+    "funding_tickers": [
+      "VTI"
+    ],
+    "weights": {
+      "VTI": 0.4,
+      "VXUS": 0.25,
+      "XLE": 0.15,
+      "IWM": 0.05,
+      "IAU": 0.15
+    },
+    "minimum_margin_of_safety": 20
+  },
+  "response": {
+    "case_id": "f36b5303537785d5a8e085e528b20de7627c92681c5eb3fb7e121a3c5df5e31f",
+    "mode": "Demo",
+    "ticker": "IBM",
+    "funding_method": "selected",
+    "contribution": 0.0,
+    "capital_before": 100000.0,
+    "capital_after": 100000.0,
+    "before": {
+      "weights": {
+        "VTI": 0.4,
+        "VXUS": 0.25,
+        "XLE": 0.15,
+        "IWM": 0.05,
+        "IAU": 0.15,
+        "IBM": 0.0
+      },
+      "dollars": {
+        "VTI": 40000.0,
+        "VXUS": 25000.0,
+        "XLE": 15000.0,
+        "IWM": 5000.0,
+        "IAU": 15000.0,
+        "IBM": 0.0
+      },
+      "annual_return": 0.13742012217132474,
+      "volatility": 0.1327444881417103,
+      "drawdown": -0.17219692695401467,
+      "mandate_pass": true,
+      "mandate_reasons": [],
+      "hhi": 0.27,
+      "largest": [
+        "VTI",
+        0.4
+      ],
+      "direct_stock_weight": 0.0,
+      "benchmark": {
+        "ticker": "VTI",
+        "annual_return": 0.12000423079039466,
+        "annual_volatility": 0.15865737724913193
+      },
+      "growth": null,
+      "growth_dates": null,
+      "benchmark_growth": null,
+      "sample": {
+        "start": "2021-10-31",
+        "end": "2026-09-30",
+        "returns": 59,
+        "source": "Alpha Vantage TIME_SERIES_MONTHLY_ADJUSTED | committed derived statistics"
+      }
+    },
+    "after": {
+      "weights": {
+        "VTI": 0.35000000000000003,
+        "VXUS": 0.25,
+        "XLE": 0.15,
+        "IWM": 0.05,
+        "IAU": 0.15,
+        "IBM": 0.05
+      },
+      "dollars": {
+        "VTI": 35000.0,
+        "VXUS": 25000.0,
+        "XLE": 15000.0,
+        "IWM": 5000.0,
+        "IAU": 15000.0,
+        "IBM": 5000.0
+      },
+      "annual_return": 0.14198728810116373,
+      "volatility": 0.13156704638153954,
+      "drawdown": -0.16466912051626925,
+      "mandate_pass": false,
+      "mandate_reasons": [
+        "IBM is outside the eligible universe"
+      ],
+      "hhi": 0.23500000000000001,
+      "largest": [
+        "VTI",
+        0.35000000000000003
+      ],
+      "direct_stock_weight": 0.05,
+      "benchmark": {
+        "ticker": "VTI",
+        "annual_return": 0.12000423079039466,
+        "annual_volatility": 0.15865737724913193
+      },
+      "growth": null,
+      "growth_dates": null,
+      "benchmark_growth": null,
+      "sample": {
+        "start": "2021-10-31",
+        "end": "2026-09-30",
+        "returns": 59,
+        "source": "Alpha Vantage TIME_SERIES_MONTHLY_ADJUSTED | committed derived statistics"
+      }
+    },
+    "delta": {
+      "annual_return": 0.0045671659298389955,
+      "volatility": -0.001177441760170761,
+      "drawdown": 0.007527806437745421
+    },
+    "turnover": {
+      "one_way_turnover": 0.049999999999999996,
+      "total_traded": 0.09999999999999999,
+      "cost_fraction": 0.0,
+      "illustrative_dollar_cost": 0.0
+    },
+    "score": {
+      "value": 15,
+      "out_of": 100,
+      "criteria": {
+        "fundamental": {
+          "points": 0,
+          "possible": 25,
+          "status": "not met"
+        },
+        "mandate": {
+          "points": 0,
+          "possible": 25,
+          "status": "not met"
+        },
+        "data_integrity": {
+          "points": 0,
+          "possible": 15,
+          "status": "not met"
+        },
+        "ai_evidence": {
+          "points": 0,
+          "possible": 10,
+          "status": "not met"
+        },
+        "implementation_hold": {
+          "points": 0,
+          "possible": 10,
+          "status": "not met"
+        },
+        "portfolio_impact": {
+          "points": 10,
+          "possible": 10,
+          "status": "met"
+        },
+        "diversification": {
+          "points": 5,
+          "possible": 5,
+          "status": "met"
+        }
+      },
+      "label": "Transparent review-readiness score, not a probability of success",
+      "mandatory_override": true
+    },
+    "gates": {
+      "gates": {
+        "data_integrity": "BLOCK: unverified or incompatible dates/data/classification",
+        "fundamental": "BLOCK: insufficient margin of safety",
+        "portfolio_impact": "PASS",
+        "mandate": "BLOCK: IBM is outside the eligible universe",
+        "implementation_hold": "BLOCK: REVIEW HOLD",
+        "ai_evidence": "PENDING: AI evidence review"
+      },
+      "candidate_status": "NOT DECISION-READY",
+      "system_use_posture": "DEFER: system validation incomplete",
+      "historical_return_note": "Portfolio return is a historical annual arithmetic estimate, not DCF upside or a forecast.",
+      "original_mandate_pass": true
+    },
+    "valuation": {
+      "ticker": "IBM",
+      "as_of": "2026-09-01",
+      "reference_price": 231.4,
+      "value_per_share": 182.28762999656666,
+      "margin_of_safety": -0.26942239582772753
+    },
+    "source": "Alpha Vantage TIME_SERIES_MONTHLY_ADJUSTED derived moments; retrieved 2026-12-01",
+    "ai_review_status": "pending",
+    "approved_universe": [
+      "VTI",
+      "VXUS",
+      "XLE",
+      "IWM",
+      "IAU"
+    ],
+    "recommendation": "Watch/defer pending failed gates",
+    "system_use": "DEFER: system validation incomplete",
+    "risk_notes": [
+      "Historical arithmetic returns are not forward forecasts.",
+      "ETF issuer look-through is unverified.",
+      "Demo IBM is a hypothetical mandate amendment with REVIEW HOLD."
+    ],
+    "alternative": "Use an eligible ETF or seek a formally approved mandate amendment."
+  }
+}

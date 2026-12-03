@@ -43,7 +43,8 @@ def load_demo_moments() -> tuple[PortfolioEstimates, dict]:
 
 def original_mandate(capital: float = 100000.0) -> InvestorMandate:
     return InvestorMandate(capital, "Long-term flexible growth", 15, "User-defined qualitative risk tolerance",
-                           project2.RETURN_FLOOR, project2.TICKERS, benchmark="VTI")
+                           project2.RETURN_FLOOR, project2.TICKERS,
+                           stock_tickers=frozenset({"IBM"}), benchmark="VTI")
 
 
 def demo_allocation(target_ibm_weight: float, *, capital: float = 100000.0,

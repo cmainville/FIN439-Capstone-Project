@@ -34,6 +34,7 @@ class Phase03Tests(unittest.TestCase):
         estimates, data = load_demo_moments()
         self.assertEqual(original_mandate().horizon_years, 15)
         self.assertNotIn("IBM", original_mandate().eligible_universe)
+        self.assertIn("IBM", original_mandate().stock_tickers)
         for points in (0, 5, 10):
             result = demo_allocation(points / 100)
             actual = result["comparison"]["proposed"]
@@ -42,8 +43,18 @@ class Phase03Tests(unittest.TestCase):
             self.assertAlmostEqual(actual["verdict"]["annual_volatility"], frozen["annualized_volatility"])
             self.assertAlmostEqual(actual["maximum_drawdown"], frozen["maximum_drawdown"])
             self.assertEqual(actual["verdict"]["pass"], frozen["mandate_pass"])
+            self.assertAlmostEqual(actual["direct_stock_weight"], points / 100)
+            self.assertAlmostEqual(result["comparison"]["original"]["direct_stock_weight"], 0)
+            if points:
+                self.assertIn("IBM is outside the eligible universe", actual["verdict"]["reasons"])
             self.assertAlmostEqual(result["comparison"]["turnover"]["total_traded"], frozen["turnover_from_D"])
             self.assertEqual(result["gates"]["candidate_status"], "NOT DECISION-READY")
+
+    def test_ineligible_stock_still_obeys_explicit_stock_limit(self):
+        result = demo_allocation(.10, illustrative_stock_cap=.05)
+        reasons = result["comparison"]["proposed"]["verdict"]["reasons"]
+        self.assertIn("IBM is outside the eligible universe", reasons)
+        self.assertIn("IBM exceeds the direct-stock limit", reasons)
 
     def test_cross_ticker_context_and_reliability_are_separate(self):
         self.assertNotEqual(context_fingerprint({"mode": "Live", "ticker": "IBM", "source": "A"}),
