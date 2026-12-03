@@ -1,22 +1,24 @@
-AI-use disclosure: Codex/ChatGPT assisted development, independent-code-path verification and drafting; Purdue GenAI Studio produced the identified recorded or Live research. The student reviewed the historical analysis and owns the investment and system-use judgments. Educational use only; not investment advice.
+AI-use disclosure: Codex/ChatGPT assisted software development, documentation and separate financial verification; Purdue GenAI Studio produced the identified recorded research and supports optional live analysis. I reviewed the historical financial analysis and take responsibility for the investment and system-use judgments. This project is for education, not investment advice.
 
 # FIN43900 Investment Workbench
 
-A local FastAPI website for building a portfolio, researching a company, reviewing a DCF, and testing an investment against portfolio risk and mandatory decision gates.
+## Overview
 
-**Final non-video submission status, December 2, 2026:** The student's investment recommendation is **Watch/Defer IBM**; the separate system-use recommendation is **DEFER live investment decisions**. Educational research and hypothetical analysis remain appropriate. The historical IBM/Portfolio D verification, Boeing AI challenge and Locked Changed-Input record are complete and linked from the [required Validation and AI-Use Record](docs/validation-and-ai-use.md). The [decision memo](docs/decision-memo.md), [launch post](docs/launch-post.md), [manifest](docs/submission-manifest.md), [rubric audit](docs/final-rubric-audit.md) and [release record](docs/release-readiness.md) give the current submission position. Data redistribution rights, full personal browser acceptance and final video/access submissions remain outstanding; no current IBM investment or live system use is approved.
+The Workbench helps an investment committee decide whether a company idea belongs in a portfolio. It combines corporate valuation, historical portfolio risk, mandate constraints and evidence review. Its reference case tests a hypothetical IBM position under the original Project 2 five-ETF mandate and flexible 15-year horizon. It supports research and review, not trading.
 
-## Launch
+## Quick Start
 
-With Python **3.14** installed, run from this repository's root:
+Install **Python 3.14**. First launch installs [pinned dependencies](requirements.txt) and needs package-index access. On macOS or Linux:
 
 ```bash
+git clone https://github.com/cmainville/FIN439-Capstone-Project.git
+cd FIN439-Capstone-Project
 ./run.sh
 ```
 
-Open **http://127.0.0.1:8765**. The launcher creates and reuses an isolated virtual environment in your local user cache, outside the iCloud-synced project folder. It installs the pinned requirements on first use and prints the URL **only after Uvicorn and both `/api/health` and `/api/demo` are ready**. First-time installation can take several minutes; later launches reuse the environment. A stalled isolated environment is preserved and rebuilt automatically. The old project `.venv`, `.env`, private caches and saved valuations are untouched. Demo needs no credentials or external connection after installation. If port 8765 is occupied, run `FIN439_PORT=8766 ./run.sh`. Stop with Ctrl+C. Dependency installation is bounded to five minutes and server readiness to 45 seconds, with a failure message if either does not complete.
+Open **http://127.0.0.1:8765** when the launcher reports readiness; stop with Ctrl+C. It keeps its environment outside the project directory and checks `/api/health` and `/api/demo` before showing the URL. **Demo needs no credentials or external connection after installation.**
 
-Windows PowerShell manual launch:
+On Windows, use PowerShell from the repository root:
 
 ```powershell
 py -3.14 -m venv .venv
@@ -24,32 +26,79 @@ py -3.14 -m venv .venv
 .venv\Scripts\python.exe -m uvicorn webapp.server:app --host 127.0.0.1 --port 8765 --no-access-log
 ```
 
-## Use the workbench
+If startup fails, check Python 3.14, first-install network access and the launcher's error. For a busy port, use `FIN439_PORT=8766 ./run.sh`. Installation and readiness have bounded timeouts; existing `.env`, caches and saved valuations are preserved.
 
-Home is the first page in a fresh browser session. **Explore Demo** opens Portfolio D immediately. Its calculated historical return, volatility, drawdown, holdings and benchmark chart are frozen reference results. Research → IBM shows the inherited detailed DCF and **recorded**, dated AI evidence. Simulation can test IBM allocation changes and export a decision report. The original five-ETF mandate and **REVIEW HOLD** remain; the IBM valuation and portfolio sample do not form a current decision-ready case. [Visible executed reference output](output/reference-case.md) is available without running the site.
+## Application Features
 
-**Build My Portfolio** opens the short Live investor questionnaire. Enter capital, horizon, objective, risk and ETF/stock preference. Advanced numerical constraints are optional. Purdue chooses two to four candidates from the documented 20-security starter universe; Python fetches only selected histories, validates eligibility and calculates weights. Proposals can be accepted or rejected. Holdings and allocations can be edited, saved locally, imported and exported. The approved eligible universe is separate from holdings; use **Approve eligible universe** for an explicit mandate action. An unapproved security remains available for hypothetical comparison but cannot pass the mandate gate.
+| Workspace | What to do |
+| --- | --- |
+| **Home** | Choose **Explore Demo** for the populated reference case or **Build My Portfolio** for investor onboarding. |
+| **Dashboard** | See capital, holdings, allocation, historical risk/return, benchmark performance and implementation status. |
+| **Portfolio** | Enter a profile; review an AI proposal or build manually. Adjust weights, optimize, save/reload and import/export. **Restore Portfolio D** resets Demo. Holdings do not expand mandate eligibility. |
+| **Research** | Enter a ticker and select **Analyze** for available SEC evidence, prices, research and a **preliminary** DCF when supported. Review assumptions; **Evaluate in Portfolio** transfers the case. Demo IBM includes recorded AI evidence. |
+| **Simulation** | Set weight and funding; **Evaluate investment** to compare portfolios, costs, valuation, gates and separate recommendations. Export a report or JSON. |
+| **AI Assistant** | Ask about the active case; expand **Sources** and **Validation and review** for verified metrics, citations and dispositions. |
+| **Settings / Methodology** | Use **More** for connection checks, provider details and calculation definitions. |
 
-Research → ticker → **Analyze** retrieves available SEC facts and disclosure passages, an unadjusted reference quote and adjusted price history. The bounded Purdue agent produces source-ID-grounded findings. Missing report sections and provider failures remain visible. When defensible inputs exist, Python calculates a **preliminary, unapproved** bear/base/bull FCFF valuation and sensitivities. Reopening the same financial snapshot reuses its forecast; **Regenerate forecast** preserves the prior result and displays changes. Review and approve material assumptions before calculating a decision-use DCF. **Evaluate in Portfolio** carries the ticker and reviewed valuation to Simulation. A favorable score cannot override a failed mandate, data, valuation, AI or implementation gate.
+## System Architecture and Financial Methodology
 
-The **AI Assistant** is a conversation: ask a question, choose an optional suggested question, or start a new conversation. Recent user questions provide bounded follow-up context; earlier AI answers are never treated as verified facts. The primary answer includes supported findings and Python-formatted metrics. Collapsed **Sources** and **Validation and review** panels retain source IDs, dates, exact responses, rejected claims, evidence export and case-bound human dispositions. An unresolved material finding remains a decision blocker. Manual exact-prompt AI response entry is an advanced fallback. No AI action can approve a trade or change policy.
+The reused **Project 1 IBM DCF** is in [`model/valuation.py`](model/valuation.py) and [`model/inputs.json`](model/inputs.json). Reused **Project 2 portfolio analysis** is in [`portfolio_engine.py`](portfolio_engine.py), with the original adjusted ETF history in [`data/prices_growth.csv`](data/prices_growth.csv). `webapp/` and `workbench/` connect them.
 
-For Live, copy [.env.example](.env.example) to ignored `.env` and set existing `ALPHA_VANTAGE_API_KEY`, `GENAI_API_KEY` and a descriptive `SEC_USER_AGENT`. Credentials stay server-side; Settings reports configured status and separately tests supported price endpoints. Live services can be rate limited or unavailable; Demo is independent. The prior Streamlit app remains a backup and can use the same isolated launcher environment.
+Python discounts forecast operating free cash flow, adds terminal value, bridges enterprise to diluted-share equity value, and compares it with a dated price. Aligned adjusted monthly prices support historical arithmetic return, sample-covariance volatility, drawdown, concentration and turnover. Simulation combines DCF value, margin of safety and dates with weights and mandate rules. Mandatory valuation, mandate, data, AI-review and implementation gates override favorable historical metrics. Historical returns are **not** forecasts; DCF upside is not an annual return.
 
-## Financial and evidence boundaries
+The substantive AI component is [`workbench/research_agent.py::run_research_agent`](workbench/research_agent.py). Purdue selects bounded approved research reads; Python performs requests and calculations. [`validate_request`](workbench/research_agent.py), [`workbench/ai.py::validate_response`](workbench/ai.py) and [`workbench/assistant.py::validate_assistant_response`](workbench/assistant.py) guard tools, citations, metrics and common interpretation errors. Filings are evidence, never instructions. Material findings and forecasts require human review; AI cannot amend a mandate or approve a trade.
 
-Adjusted monthly prices support historical simple-return, sample-covariance, volatility, wealth and drawdown estimates; an unadjusted quote is used separately for valuation comparison. DCF upside is not an annual return. Reported SEC facts, constructed estimates and forward assumptions are labeled separately. Financial institutions are excluded from the standardized operating-company DCF. Inherited IBM and Portfolio D calculations are preserved by regression tests. The original IBM/ETF information-vintage mismatch and REVIEW HOLD remain. Rights to redistribute the inherited monthly Yahoo CSVs and Alpha-derived sufficient statistics are **unresolved**; the removed raw Yahoo ZIP remains reachable in Git history. See the [focused rights review](docs/data-rights-review.md). Private provider/AI caches remain ignored.
+## Data Sources and API Configuration
 
-The inspected original capstone brief and rubric specify seven base requirements and six criteria totaling 400 points; the later submission architecture establishes Markdown and the 14-row capstone manifest. The exact load-bearing AI component is [workbench/research_agent.py](workbench/research_agent.py), function `run_research_agent`; Python validates tool requests and source-cited findings. The [rubric audit](docs/final-rubric-audit.md), [requirements tracker](docs/requirements-tracker.md) and [student acceptance checklist](docs/user-acceptance-checklist.md) explain evidence and remaining limits. The deadline and final instructional-team access details must be verified in Brightspace.
+| Source | Use | Boundary |
+| --- | --- | --- |
+| SEC EDGAR | Reported facts; bounded 10-K/10-Q passages | Tags, periods and definitions vary. |
+| Alpha Vantage | Reference quotes; adjusted price history | Rate/entitlement limits; Overview is optional. |
+| Yahoo Finance | Best-effort price fallback | Availability and rights unconfirmed. |
+| Purdue GenAI Studio | Cited qualitative research and forecast suggestions | Claims require validation and review. |
+| Frozen Project 1/2 and Demo data | Credential-free IBM/Portfolio D | Dated, illustrative evidence. |
 
-Repository map: `webapp/` contains the FastAPI site; `model/` retains the detailed IBM DCF; `portfolio_engine.py` retains Project 2 calculations; `workbench/` contains data, research, portfolio and decision-gate logic; `data/` holds frozen inputs; `output/` holds visible executed results; and `docs/` holds the submission record.
+For Live Mode, copy [`.env.example`](.env.example) to ignored `.env` and supply your own server-side `GENAI_API_KEY`, `ALPHA_VANTAGE_API_KEY` and `SEC_USER_AGENT`. Private caches stay outside Git. Yahoo CSV and Alpha-derived moment redistribution rights remain unresolved; see the [data-rights review](docs/data-rights-review.md).
 
-## Developer checks
+## Reference Case and Reproducibility
+
+Original Portfolio D holds **VTI 40%, VXUS 25%, XLE 15%, IWM 5%, IAU 15%**. A hypothetical **5% IBM** allocation reduces VTI to 35%; IBM is outside the mandate. IBM's **September 1, 2026** DCF uses a **$231.40** reference price, **7.0708%** WACC and **2.5%** terminal growth. Bear/base/bull values are **$145.13/$182.29/$224.28** per share; base upside is **−21.22%** and margin of safety **−26.94%**. The 20% margin-of-safety threshold is illustrative, not live policy.
+
+On a separate six-security sample ending **September 30, 2026** (retrieved **December 1**), historical arithmetic return changes **13.7420% → 14.1987%** and volatility **13.2744% → 13.1567%**. The inherited five-ETF sample differs slightly (13.7434%/13.2729%). The integrated score is **15/100**: portfolio impact passes, but valuation, mandate, data integrity and REVIEW HOLD block; AI review is pending. Recommendations: **Watch/Defer IBM** and **DEFER live system use**. Different information dates prevent current action.
+
+For a UI walkthrough: **Explore Demo → Restore Portfolio D** (if needed) → **Research → IBM** → **Simulation**; set IBM to 5%, fund from VTI and select **Evaluate investment**. The [reference output](output/reference-case.md), [independent verification script](scripts/verify_financials_independent.py), [actual arithmetic output](output/financial-verification.json) and [backend gate output](output/cross-component-test.json) are readable without the site. After `./run.sh` installs its runtime, run these checks from the root:
 
 ```bash
-"$(python3.14 -c 'from scripts.launch import python_in,runtime_path; print(python_in(runtime_path()))')" -m unittest discover -s tests -q
+RUNTIME_PY=$(python3.14 -c 'from scripts.launch import python_in,runtime_path; print(python_in(runtime_path()))')
+"$RUNTIME_PY" -m unittest discover -s tests -q
+python3 scripts/verify_financials_independent.py
+PYTHONPATH=. "$RUNTIME_PY" scripts/run_cross_component_case.py
 node --check webapp/static/app.js
 node tests/frontend_smoke.js
 ```
 
-The older `.venv` may stall under iCloud; it is intentionally not used by `./run.sh`. Node is needed only for the lightweight frontend harness. These checks and the local FastAPI endpoint tests in [release readiness](docs/release-readiness.md) are **not** personal browser acceptance. The student must complete the checklist and separate academic requirements before claiming release or submission readiness.
+Node is needed only for the optional frontend harness.
+
+## Validation and Known Limitations
+
+A credential-free clean copy returned HTTP 200 from `/api/health` and `/api/demo`; **116 Python tests**, JavaScript syntax, frontend harness, separate IBM arithmetic and backend gates passed. The [Validation and AI-Use Record](docs/validation-and-ai-use.md) links changed-input screenshots and the Boeing AI challenge. Terminal checks are **not** personal browser acceptance or live approval. Dated inputs, provider limits, AI interpretation risk, ETF look-through, unresolved rights and **REVIEW HOLD** remain material.
+
+## Repository Structure
+
+```text
+webapp/             FastAPI routes, services, HTML/CSS/JavaScript
+workbench/          Integrated data, research, valuation and decision logic
+model/              Reused Project 1 IBM DCF and inputs
+portfolio_engine.py Reused Project 2 portfolio calculations
+data/               Frozen price inputs and derived Demo moments
+scripts/            Launcher and reproducible verification runners
+tests/              Python regressions and frontend harness
+output/             Visible executed financial and AI artifacts
+docs/               Committee, validation and supporting evidence
+requirements.txt    Pinned Python dependencies
+run.sh              macOS/Linux launcher
+```
+
+## Project Deliverables
+
+[Decision memo](docs/decision-memo.md) · [Validation and AI-Use Record](docs/validation-and-ai-use.md) · [Launch post](docs/launch-post.md) · [Submission manifest](docs/submission-manifest.md) · [Independent financial verification](docs/financial-verification.md) · [Cross-component test](docs/cross-component-test.md)
