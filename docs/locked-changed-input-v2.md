@@ -14,11 +14,12 @@
 
 ## Post-Execution Results
 
-- Execution date and time:
-- Pre-execution commit:
-- Original output:
-- Changed output:
-- Actual output direction:
-- Actual investment decision effect:
-- Reconciliation:
+- **Execution date and time:** December 2, 2026 @ 11:09pm
+- **Pre-execution prediction commit:** `79176692bc03fff26c069935bfe2db8b54ce5955`
+- **Original output:** The previously documented baseline terminal growth rate of 2.5% produced an intrinsic value of $182.29 per share, valuation upside of -21.22% and margin of safety of -26.94%.
+- **Changed output:** Reducing terminal growth to 2.0% decreased IBM's intrinsic value to $170.18 per share, calculated valuation upside to -26.46% and margin of safety to -35.97%. The proposed portfolio displayed a historical annual return of 14.68% and annualized volatility of 13.39%.
+- **Actual output direction:** Intrinsic value decreased by $12.11 per share, representing a 6.64% reduction. Valuation upside and margin of safety deteriorated. Portfolio metrics matched the previously documented active Demo portfolio results.
+- **Actual investment decision effect:** The investment recommendation remained Watch/Defer, with a decision score of 15/100. The system-use recommendation remained DEFER.
+- **Reconciliation:** The observed valuation results matched the predicted direction. Reducing terminal growth decreased terminal value and consequently IBM's intrinsic value. Historical portfolio statistics remained consistent with prior results because the valuation assumption does not directly determine historical portfolio returns or covariance.
+- **Explanation of unchanged decision:** The reduced intrinsic value further weakened IBM's fundamental investment case without resolving the existing mandate, data integrity, implementation hold or AI evidence restrictions.
 - Supporting screenshots:
