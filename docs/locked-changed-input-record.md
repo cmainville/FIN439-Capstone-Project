@@ -1,4 +1,4 @@
-# Locked Changed-Input Record — student completion template
+# Locked Changed-Input Record — completed student exercise
 
 ## Locked Changed-Input Record
 
