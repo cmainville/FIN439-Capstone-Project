@@ -1,4 +1,14 @@
-# Validation and AI use — Phase 04.1 closeout
+# Validation and AI use — Phase 04.2 closeout
+
+## Personal AI-output challenge — completed student review
+
+The student subsequently **rejected** a financially misleading Boeing finding from December 2, 2026. The [complete challenge record](ai-output-challenge.md) contains the original claim, the student's financial reasoning, corrected interpretation and investment decision effect. [Question/context](evidence/ai-output-challenge/boeing-ai-prompt.png) and [finding/metrics](evidence/ai-output-challenge/boeing-ai-findings.png) screenshots preserve the original application state. The matching [sanitized API interaction](evidence/ai-output-challenge/boeing-ai-interaction.json) was recovered from ignored private cache: Purdue `gpt-oss:120b`, case `e713234faa1f5900f451e030a73c9247ec1ae44a43b675e2cb1f6388a12d7831`, exact question “What evidence would affect this investment?”, exact prompts and responses for two attempts, three cited portfolio metric IDs and validation results. It was recorded at `2026-12-02T19:21:48.083444+00:00`; per-attempt times were unavailable.
+
+The finding treated historical portfolio drawdown (-24.83%), volatility (14.6%) and annual return (10.2%) for VTI/VXUS/IBM as evidence of the downside risk of holding BA. That inference is unsupported: Boeing was not in the existing portfolio, and those aggregate figures do not measure Boeing's own risk or incremental contribution. The student retained the portfolio statistics and rejected the **interpretation**. The recovered application record and screenshots show **pending** dispositions; this later rejection is documented here and was not saved in the application during the original interaction. The second attempt had the challenged claim accepted by the then-current validator, while other numerical-prose failures left the case materially unresolved. Phase 03.6 commit [`eef1732`](https://github.com/cmainville/FIN439-Capstone-Project/commit/eef1732) added scope-aware rejection in [`workbench/assistant.py`](../workbench/assistant.py) with [fixture regression coverage](../tests/test_phase036.py). A read-only check of the exact recovered second response with the current validator rejected the challenged finding for unsupported metric scope. The safeguard addresses tested patterns and does not replace human interpretation review.
+
+ChatGPT/Codex assisted in organizing this documentation, verifying the screenshots against the cache, and preparing the sanitized evidence export. The student supplied and confirmed the financial challenge and disposition. No AI interaction or browser test was rerun for this closeout. Other academic approvals, independent financial verification and final judgments remain pending.
+
+---
 
 ## Locked Changed-Input Record — completed student exercise
 

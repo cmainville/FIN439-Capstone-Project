@@ -6,7 +6,7 @@ Every video must open with: “Codex assisted development and documentation; Pur
 
 1. Open with the disclosure. State the investment problem and how IBM/Portfolio D evolved into the integrated workbench.
 2. Show an actual load-bearing Purdue research request, tool calls, source IDs, response and validation outcome.
-3. Demonstrate one student-checked AI claim or suggestion and explain the student's actual disposition. **[PENDING STUDENT CHALLENGE]**
+3. Use the [student's Boeing AI-output challenge](ai-output-challenge.md): show the original question and finding screenshots; explain why existing VTI/VXUS/IBM portfolio drawdown cannot establish BA-specific risk, the student's subsequent **rejection** of that interpretation, and the corrected portfolio-level reading. The original application dispositions were pending, so describe the rejection as a later documented review. Point to Phase 03.6 commit `eef1732` and its scope-validation regression as the resulting system improvement. **[PENDING VIDEO RECORDING AND TIMESTAMP]**
 4. Explain what the system cannot establish and why human review remains.
 
 ## Video 2 — Technical walkthrough (≤10:00)

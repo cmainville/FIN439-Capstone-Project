@@ -7,7 +7,7 @@
 | 1 | GitHub repository | **[PENDING URL]** | **[PENDING access check]** |
 | 2 | Research evolution | Not required under latest transcribed ruling | Verify original ruling |
 | 3 | Decision memo | `docs/decision-memo.md` — incomplete template | **[PENDING]** |
-| 4 | Validation and AI use | [Required validation record](validation-and-ai-use.md) with [completed Locked Changed-Input Record](locked-changed-input-record.md) and [four screenshots](locked-changed-input-record.md#supporting-screenshots) | Locked exercise complete; separate AI challenge and other validation pending |
+| 4 | Validation and AI use | [Required validation record](validation-and-ai-use.md) with [completed Locked Changed-Input Record](locked-changed-input-record.md), [personal Boeing AI challenge](ai-output-challenge.md) and linked evidence | Both student exercises documented; independent verification and other validation pending |
 | 5 | Video 1 | **[PENDING public/unlisted URL]** | Title, duration ≤6:00, evidence times pending |
 | 6 | Video 1 transcript | `docs/transcript-video-1.txt` — placeholder | **[PENDING corrected transcript]** |
 | 7 | Video 2 | **[PENDING public/unlisted URL]** | Title, duration ≤10:00, evidence times pending |
@@ -17,6 +17,6 @@
 | 11 | Visible executed output | [Frozen reference output](../output/reference-case.md) and [changed-input screenshots](locked-changed-input-record.md#supporting-screenshots) | Frozen case and student WACC sensitivity documented; final app alignment review pending |
 | 12 | Deployed application | Optional | **[PENDING if used]** |
 | 13 | Launch-post draft | `docs/launch-post.md` — incomplete draft | **[PENDING student review]** |
-| 14 | AI component pointer | `workbench/research_agent.py::run_research_agent` | Link exact validation evidence after student review |
+| 14 | AI component pointer | `workbench/research_agent.py::run_research_agent`; [Boeing challenge and validation evidence](ai-output-challenge.md) | Personal challenge documented; confirm final submission link and access |
 
 Confirm Markdown copies in GitHub and Brightspace, webcam/caption access or approved accommodation, three distinct video links, and final repository accessibility before submission. Do not insert credentials, private caches or unlicensed raw provider data.
