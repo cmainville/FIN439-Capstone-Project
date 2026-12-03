@@ -83,7 +83,7 @@ Node is needed only for the optional frontend harness.
 
 ## Validation and Known Limitations
 
-A credential-free clean copy returned HTTP 200 from `/api/health` and `/api/demo`; **116 Python tests**, JavaScript syntax, frontend harness, separate IBM arithmetic and backend gates passed. The [Validation and AI-Use Record](docs/validation-and-ai-use.md) links changed-input screenshots and the Boeing AI challenge. Terminal checks are **not** personal browser acceptance or live approval. Dated inputs, provider limits, AI interpretation risk, ETF look-through, unresolved rights and **REVIEW HOLD** remain material.
+Development is complete. The latest reported developer verification after the Live Research reliability correction is **132 passing Python tests**, JavaScript syntax and the frontend harness. An earlier credential-free clean copy returned HTTP 200 from `/api/health` and `/api/demo`; that clean-copy result predates the latest correction. The [personal browser acceptance record](docs/user-acceptance-checklist.md) reports passes across the main workflows and accepts equity research with limitations: AAPL populated financial inputs, while XOM still needs compatible, independently sourced manual inputs for a complete valuation. This supports educational research and hypothetical analysis, **not live investment decision use**. The [Validation and AI-Use Record](docs/validation-and-ai-use.md) links changed-input screenshots and the Boeing AI challenge. Dated inputs, provider limits, AI interpretation risk, ETF look-through, unresolved data rights and **REVIEW HOLD** remain material.
 
 ## Repository Structure
 

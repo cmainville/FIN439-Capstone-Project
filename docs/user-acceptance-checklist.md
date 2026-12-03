@@ -1,22 +1,26 @@
-# Personal website acceptance checklist — pending student test
+# Personal website acceptance — December 3, 2026
 
-Run `./run.sh`, open `http://127.0.0.1:8765` in a normal browser, and record what you actually observe. Use Demo first. These checks are separate from the required independent AI-off Locked Changed-Input exercise. Do not mark a row passed until you have clicked through it yourself.
+These are **student-reported browser observations**, not developer automated test results. The student accepts the application for **educational research and hypothetical financial analysis**, subject to the limitations below. This does not approve an IBM investment or authorize live investment decisions. The original mandate, decision gates, REVIEW HOLD and separate **DEFER** system-use recommendation remain in force.
 
-| Workflow | Click or enter | Expected behavior | Failure to record | My observation / date |
-| --- | --- | --- | --- | --- |
-| Home | Open a fresh browser session or clear site storage, then load the address | Home opens with Build, Research, Simulate, Decide and two main buttons | Another page opens, blank screen, or button does nothing | **PENDING:** |
-| Demo startup | Click **Explore Demo** | Populated Portfolio D Dashboard, five holdings, calculated charts and REVIEW HOLD, no credential prompt | Missing figures, chart errors, or live-connection demand | **PENDING:** |
-| Dashboard | Inspect return, volatility, drawdown, benchmark and holdings; click each next action | Dated frozen figures and correct navigation | Empty/mislabeled metric or wrong destination | **PENDING:** |
-| Portfolio | Open **Portfolio**; change one slider and restore Portfolio D | Weights total 100%; metrics recalculate; restore returns original weights | Invalid weights, stale chart, or original values lost | **PENDING:** |
-| Portfolio save | Save a named portfolio, reload the page, choose it from Saved portfolios; export then import | Allocation and settings return; import recalculates | Lost save, incorrect mode/weights, or silent import failure | **PENDING:** |
-| Live onboarding | Click **Build My Portfolio** on Home; enter capital, horizon, objective, risk and preference | Portfolio questionnaire opens; Generate Portfolio requests only selected candidates; missing credentials produce a clear message | Hidden credentials required, blank proposal, or misleading success | **PENDING:** |
-| Live mandate | Add a security and simulate it before approving; then use **Approve eligible universe** in Portfolio | Hypothetical case can be compared; implementation gate blocks until explicit approval; current holdings alone do not amend mandate | New holding silently clears mandate gate | **PENDING:** |
-| Research Demo | Select Demo → Research → IBM → Analyze | Frozen detailed IBM bear/base/bull, dated price and clearly recorded AI evidence | Live label, invented current price, or missing DCF | **PENDING:** |
-| Research Live | Enter AAPL, MSFT or NVDA → Analyze | Dated SEC facts/passages, price history, validated narrative and preliminary unapproved valuation where evidence permits; gaps are named | Unsupported facts appear or incomplete report is labeled complete | **PENDING:** |
-| Valuation review | In a supported Live case inspect assumptions, edit one, approve, then calculate; try a new forecast | Edited assumptions invalidate prior approval; new preliminary snapshot compares base values; only actual reviewed DCF may support decision gate | Unapproved preliminary clears gate or old approval persists after edits | **PENDING:** |
-| Simulation | Research → Evaluate in Portfolio; try selected, proportional and contribution funding; test 0%, increase, reduction and removal | Correct security, side-by-side portfolios, capital/turnover/cost changes, explicit gates and separate system-use stance | Wrong security, contributions treated as sales, or score overrides gate | **PENDING:** |
-| AI Assistant | Ask a company question, ask a follow-up, open Sources and Validation, change the active security, then click New Conversation; later ask about an active case and failed gate | Readable supported-only answer, one concise exclusion notice if needed, detailed reasons inside collapsed Validation, earlier context marked, history cleared only by New Conversation, case-bound review if valid | Uncited number, old case evidence applied after context change, vanished rejected claim, or unreviewed answer clears gate | **PENDING:** |
-| Settings and report | Open Settings → Test connections when credentials exist; export a Simulation report | Price endpoints are separate from optional Overview; export omits secrets and records failed gates | Optional endpoint blocks all data, secret appears, or no export | **PENDING:** |
-| Offline Demo | In a clean install without `.env`, disconnect external network and repeat Demo IBM/Simulation/report | Full Demo path works from installed files | Provider error blocks Demo | **PENDING:** |
+| Workflow | Student-reported result |
+| --- | --- |
+| Application launch | **PASS** — application opens successfully. |
+| Dashboard metrics and charts | **PASS** |
+| Portfolio allocation changes | **PASS** |
+| Portfolio save, import and export | **PASS** |
+| Live portfolio onboarding | **PASS** |
+| Equity research | **ACCEPTED WITH LIMITATIONS** — see Live input observations below. |
+| DCF valuation and sensitivities | **PASS** |
+| Outdated valuation safeguard | **PASS** |
+| Hypothetical IBM direct-stock exposure reporting | **PASS** |
+| Simulation and decision gates | **PASS** |
+| AI Assistant and follow-up questions | **PASS** |
+| Settings and essential API connections | **PASS** |
+| Report export | **PASS** |
+| Credential-free Demo Mode | **PASS** |
 
-If a step fails, record the exact input, visible message, page, time and whether a reload changed the result. Do not paste credentials into the record. The student's historical financial acceptance, Boeing challenge and committee judgments are documented separately; these browser rows remain unmarked until personally checked. Actual recordings and final submission remain pending.
+## Live research limitation and retest
+
+The student initially observed inconsistent automatic retrieval of Live Research financial inputs. After the [targeted reliability correction](../workbench/valuation_prepare.py), the student retested and accepted the application with this limitation: **AAPL populated financial inputs; XOM did not automatically retrieve the information needed for a complete valuation.** XOM would require compatible, independently sourced manual inputs. No further development is requested. The result is not a claim of complete financial-data coverage across companies.
+
+These broad workflow results do not establish that every funding method, failure path, security, source passage or approval state was individually tested. The student's historical financial verification and committee judgments are documented in the [Validation and AI-Use Record](validation-and-ai-use.md) and [decision memo](decision-memo.md). Technical checks are separately identified in [release readiness](release-readiness.md). Provider data redistribution rights remain unresolved. Recordings, corrected transcripts, final access checks and submission remain pending.
