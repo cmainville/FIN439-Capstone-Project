@@ -1,0 +1,40 @@
+Video 1 — Development and AI
+Published title: Capstone Project Video1
+YouTube: https://youtu.be/AEZ1qFL9XCE
+
+Corrected from the supplied recording transcript draft. Timestamps mark caption-segment starts.
+
+0:01 For my capstone project, I use ChatGPT and Codex to assist with planning, software development, financial verification, documentation, and
+0:09 presentation preparation. I also integrated Purdue GenAI Studio directly into the application for financial research and preliminary forecast
+0:17 assumptions. I reviewed the financial analysis and take responsibility for my recommendations. This project is for educational purposes only and is not investment advice.
+
+0:28 So my goal was to build a system that brings corporate finance and investment management together into one investment decision. In Project 1, I developed a discounted cash flow valuation for IBM.
+0:38 And in Project 2, I evaluated portfolio construction and asset allocation under a defined investment mandate. These projects, um, address
+0:46 different questions. Um, a company can appear attractive from a portfolio perspective without being attractively valued. Um, similarly, um, an undervalued
+0:54 company may not fit an investor's existing mandate. Uh, the capstone combines these two projects and these considerations rather than treating them independently.
+
+1:05 So during the development, I decided to move toward a unified website that allows an analyst to move from portfolio construction to company research and
+1:13 investment evaluation. Uh, I used AI to assist with developing the architecture, uh, connecting the financial data and
+1:21 improving usability. One important design decision was to separate numerical calculations from AI-generated
+1:28 interpretation. Uh, Python performs the financial calculations while AI supports research and proposes
+1:36 preliminary assumptions. Another decision was to introduce a mandatory decision gate so that
+1:44 favorable financial stats cannot automatically override investment restrictions.
+
+1:51 So generative AI is also a component of the finished application. Uh, Purdue GenAI Studio helps interpret company disclosures and identify material
+1:59 considerations that would be difficult to capture using a fixed programming set alone. Um, the system restricts the information that the AI
+2:08 can request and checks the responses against available source evidence.
+2:12 However, a valid citation does not necessarily mean that the financial interpretation is correct.
+
+2:23 As far as challenging an actual AI output, one example involved research on Boeing. So the AI suggested that
+2:31 historical portfolio drawdown and volatility demonstrated the downside risk of holding Boeing stock. But the problem was that Boeing was not
+2:39 included in the existing portfolio, and the statistics described a portfolio containing VTI, VXUS, and IBM. So when
+2:48 reviewing this finding, I rejected the financial interpretation. The underlying portfolio stats could be accurate, but they did not establish Boeing's standalone risk or its incremental contribution to portfolio risk.
+3:00 To evaluate Boeing properly, an analyst would need company-specific historical data and a comparison of the portfolio
+3:07 risk before and after adding Boeing. Uh, the application incorporated an additional validation safeguard and
+3:15 regression coverage for this type of unsupported interpretation. My rejection is documented in the review record, and
+3:22 the original application interaction still shows this finding as pending and not confirmed.
+
+3:30 Um, to wrap us up here, this development process reinforced the distinction between generating financial information and making a defensible
+3:38 financial decision. AI can improve research efficiency and help identify material considerations. However, it
+3:45 cannot replace reliable financial data, numerical verification, or human judgment. The finished
+3:54 Investment Workbench therefore combines deterministic calculations, AI-assisted research, and mandatory decision restrictions. Its purpose is to support an analyst's judgment, not to independently authorize an investment.

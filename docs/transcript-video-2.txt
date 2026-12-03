@@ -1,0 +1,71 @@
+Video 2 — Technical walkthrough
+Published title: Capstone Project Video2
+YouTube: https://youtu.be/BU0JMPdIzP4
+
+Corrected from the supplied recording transcript draft. Timestamps mark caption-segment starts.
+
+0:01 I use ChatGPT and Codex to assist with software development, debugging, financial verification, documentation, and presentation preparation. Purdue GenAI
+0:10 Studio supports the application's research and forecast capabilities. Um, I review the financial analysis and take responsibility for my decisions. This
+0:19 project is for educational purposes only and is not investment advice.
+
+0:26 The Investment Workbench uses a FastAPI backend, a JavaScript frontend, and a separate Python financial engine to do the calculations. Uh, the web app
+0:35 directly manages the interface and the backend services. The model directory contains the reused corporate finance model, while the portfolio engine
+0:43 preserves the investment management calculations. The workbench directory integrates financial data, research, and decision logic.
+0:52 So as we can see here, the launcher prepares an isolated Python environment, installs the required dependencies when necessary, and checks the application
+1:00 readiness. So when you plug it into Terminal, this is what you should see.
+1:04 We can go ahead and copy and paste this URL, and it's going to open the Demo version.
+1:13 Demo Mode uses committed historical input and does not require API credentials after installation.
+1:21 Um, this is just a broad overview of how the site works.
+
+1:26 This system primarily uses SEC EDGAR for reported company financial information, and then it uses Alpha
+1:33 Vantage for market prices and historical observations. The financial data preparation process checks fiscal periods, reporting definitions, source
+1:42 dates, and units. Where compatible alternative accounting tags exist, the application can recover missing financial inputs.
+1:53 Reported facts are distinguished from estimated or forward-looking assumptions. The original IBM model uses a September 1,
+2:03 2026 valuation date. The integrated portfolio comparison uses 59 monthly returns through September 30, retrieved
+2:10 on December 1. These dates are documented separately because they do not represent a synchronized current investment case.
+
+2:19 The corporate finance component estimates intrinsic equity value through a discounted free cash flow to the firm model. Free cash flow is
+2:27 calculated from after-tax operating income, adding depreciation and amortization, and subtracting capital expenditure
+2:36 and working capital investment. These projected cash flows are discounted using the weighted average cost of capital, the WACC. The model
+2:45 estimates terminal value using sustainable growth and reinvestment assumptions, then bridges operating enterprise value to common equity value
+2:53 by accounting for cash, debt, and other financial claims.
+2:58 Dividing common equity value by diluted shares produces estimated intrinsic value per share.
+3:05 The inherited IBM case valuation is
+3:13 approximately $182.29 per share, using a WACC of 7.07% and terminal growth of 2.5%.
+
+3:23 So the investment component uses adjusted monthly prices to calculate historical simple returns. Annual arithmetic return estimates are
+3:30 calculated by multiplying average monthly returns by 12. The sample covariance matrix is also annualized. The portfolio return is the weighted average
+3:39 of individual asset return estimates. Portfolio volatility incorporates both individual asset risk and correlations through the covariance
+3:48 matrix. The system also evaluates concentration, historical drawdown, and transaction turnover.
+3:57 Portfolio construction remains subject to the approved investment universe, return objectives, and other applicable constraints. These
+4:05 historical estimates describe the observed sample rather than predict future returns.
+
+4:17 So the main load-bearing generative AI component is the research agent. Purdue GenAI Studio can
+4:24 request approved research tools to gather financial statements, filings, company information, and market evidence. Python restricts which tools
+4:31 can be requested and validates their arguments.
+4:37 The application also checks generated findings against available sources and verified metrics. These checks reduce unsupported claims but cannot guarantee
+4:45 that every financial interpretation is correct. Material findings still require human review.
+4:54 The simulation function connects the corporate valuation and investment management components. It combines the company's calculated intrinsic value and
+5:02 margin of safety with the proposed portfolio allocation, historical risk statistics, and investment mandate.
+5:10 The decision gate function evaluates these inputs together. A favorable portfolio result cannot override an insufficient margin of
+5:17 safety, an ineligible investment, incompatible information date, or implementation restriction. This is
+5:24 the material integration between my two previous projects.
+
+5:29 So, as we can see here, I just ran the script verify_financials_independent.py. One of the highest-risk claims is the accuracy of the valuation and its implications for investment
+5:40 decisions. The repository contains a separate financial verification script that reconstructs the valuation and portfolio arithmetic without importing
+5:49 the production financial engines. The independent calculation reproduces IBM's base intrinsic value of
+5:56 approximately $182.29 and the committed portfolio return and volatility estimates.
+6:04 The committed derived statistics support offline arithmetic verification,
+6:10 although full reconstruction of historical drawdown requires the underlying return series.
+6:18 The cross-component test demonstrates improved historical portfolio characteristics. It shows that these do not override the failed fundamental
+6:25 and mandate requirements. To demonstrate the Locked Changed-Input exercise,
+6:35 I'm going to show how increasing the discount rate by one percentage point changes the base intrinsic value. So, as we can see, it's at $182.29.
+6:47 If we change the WACC by one percentage point, we can see that it drops to $143.10.
+6:54 The value decreases because future cash flows and terminal values are discounted more heavily. The historical
+7:02 portfolio return and volatility estimates do not directly change because the underlying return sample and portfolio weights remained unchanged.
+7:11 My investment recommendation remains deferred for this specific case, and this demonstration shows how the model responds to a material financial input change.
+7:23 So one remaining limitation is inconsistent financial data availability across companies. During browser acceptance, Apple populated its
+7:32 financial inputs successfully, while ExxonMobil did not retrieve everything required to complete the valuation. Rather than manufacture missing
+7:40 facts, the system requires compatible, independently sourced manual inputs. The latest developer verification
+7:46 reported 132 passing Python tests along with JavaScript and frontend checks.
+7:52 But this application supports educational analysis. These limitations prevent authorization for live investment decisions going forward.

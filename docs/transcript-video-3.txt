@@ -1,0 +1,55 @@
+Video 3 — Investment committee
+Published title: Capstone Project Video3
+YouTube: https://youtu.be/rP38GSC_58g
+
+Corrected from the supplied recording transcript draft. Timestamps mark caption-segment starts. The spoken financial claims are preserved; see the Video 3 reconciliation beneath the evidence index in the submission manifest.
+
+0:01 So I use ChatGPT and Codex to assist with developing, verifying, and documenting this system as well as preparing this presentation. Purdue GenAI
+0:09 Studio supports the research and preliminary forecast capabilities. I take responsibility for the financial
+0:16 analysis and recommendations, and this is educational analysis, not investment advice.
+
+0:23 To start, my recommendation to the investment committee is to permit educational research and preliminary financial analysis using the Investment
+0:31 Workbench while deferring authorization for live investment decisions. For the reference investment case, I also
+0:38 recommend deferring the proposed IBM allocation into the portfolio.
+0:45 So the purpose of the system is to give an investment committee a consistent framework for evaluating company fundamentals, portfolio suitability, and investment restrictions.
+0:56 The reference portfolio represents a hypothetical investor with $100,000 of capital and a flexible 15-year investment horizon. The original mandate
+1:05 is fully invested and long-only, with an objective of minimizing estimated volatility, subject to a provisional
+1:12 6% annual arithmetic return objective. The approved investment universe consists of five ETFs, and the
+1:20 portfolio remains subject to an implementation REVIEW HOLD.
+
+1:25 So to demonstrate the system's decision-making capabilities, I evaluated whether a direct IBM position should be introduced into the portfolio.
+1:33 The corporate finance component produces a valuation range of approximately $145 per share to $224 per
+1:41 share, with a base estimate of $182 per share. These values are compared against the reference price of $231.40
+1:49 as of September 1, 2026. The base-case valuation implies approximately 21% downside relative to that dated price
+1:57 and a negative margin of safety of approximately 27%. The valuation therefore does not support purchase under the illustrative 20% margin-of-safety requirement.
+
+2:09 So the investment management component examines the same proposed investment from a portfolio perspective. I
+2:16 evaluate the hypothetical $5,000 direct IBM position funded by reducing VTI from 40% to 35%.
+2:25 So through this, we can see how the historical annual arithmetic return estimate increases from 14.22% to 14.68%.
+2:37 Annualized volatility also decreases from 13.51% to 13.39%.
+2:44 While historical maximum drawdown and holding-weight concentration also improve. These results indicate that adding IBM would have
+2:52 improved several characteristics of the observed historical example.
+2:57 However, these relationships are not guarantees of future investment performance.
+3:02 So this contradiction demonstrates why an integrated system is useful. The portfolio component presents favorable historical statistics while the
+3:11 corporate finance component indicates an unfavorable valuation. Additionally, IBM is outside the original eligible
+3:18 investment universe. The valuation and portfolio information dates are not synchronized, and the implementation hold
+3:25 remains. An AI review is also incomplete. The system therefore produces a review-readiness score of 15 out of 100 and identifies the investment
+3:34 as not decision-ready. The score represents the status of defined review criteria rather than a probability that the investment actually succeeds. The
+3:43 favorable portfolio results cannot override these restrictions.
+
+3:48 So there are several important risks associated with relying on the system.
+3:51 First, the valuation is sensitive to long-term assumptions. Approximately 78% of operating enterprise value comes from discounted terminal value, and
+4:00 increasing WACC by one percentage point reduces the base valuation to approximately $143 per share. Second,
+4:07 historical portfolio estimates are sensitive to the estimation period and cannot establish future returns. Third,
+4:14 the system depends on external data availability and the quality of AI-generated interpretations. Some company financial inputs require manual
+4:23 verification, while provider data redistribution rights remain unresolved at this point in time. These limitations prevent the system from establishing current investment suitability.
+4:35 But despite these limitations, the system is useful for educational research, preliminary valuations, and hypothetical portfolio comparisons. It
+4:42 brings multiple financial considerations together and makes decision restrictions visible rather than allowing a single favorable metric to
+4:51 determine the whole outcome of the investment or the portfolio. Before authorizing live decision use, I would require refreshed and consistently
+5:01 dated financial inputs, appropriate data-access arrangements, and resolved material AI findings and evidence
+5:08 that the relevant decision gates continue to operate correctly. Any failure involving
+5:15 stale data, unsupported claims, or unreviewed financial assumptions should trigger suspension of that authorization going forward.
+5:25 For IBM specifically, reconsideration would require a refreshed valuation, an approved purchase-price rule, an explicit mandate
+5:33 amendment, and resolution of the implementation hold. My request to the committee is to retain the original investment mandate, defer the proposed
+5:41 IBM allocation, and defer authorization of the system for live investment decisions. I recommend continuing to use the Investment Workbench for
+5:50 educational research and hypothetical analysis while addressing these conditions before any future investment authorization. Thank you.
