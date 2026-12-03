@@ -1,3 +1,13 @@
+## Phase 04.3 — independent financial arithmetic and cross-component contradiction
+
+Codex/ChatGPT wrote and executed a [standalone, standard-library verification](financial-verification.md) that does not call production financial functions. Its [script](../scripts/verify_financials_independent.py) and [full executed output](../output/financial-verification.json) reconstruct the frozen IBM base DCF ($182.287630/share), upside (−21.2240%), margin of safety (−26.9422%), $289.25/share needed for an illustrative 20% margin of safety, original Portfolio D and 5% IBM weights, historical returns, covariance-based volatilities, HHI and 10% gross turnover. The locally available private six-security monthly CSV matched the committed SHA-256; independently calculated means, covariance and drawdowns matched the committed derived values to numerical precision. The raw vendor series remains private. See the verification record for the full cash-flow and enterprise-to-equity bridge and the distinction from the inherited earlier five-ETF sample.
+
+The [original Portfolio D cross-component test](cross-component-test.md), [reproducible backend runner](../scripts/run_cross_component_case.py) and [actual executed response](../output/cross-component-test.json) show the contradiction: hypothetical 5% IBM funded from VTI improved historical arithmetic return, volatility, drawdown and HHI, yet the dated IBM DCF failed the 20% margin-of-safety threshold. The backend returned **NOT DECISION-READY**, score 15/100, Watch/Defer, and separate **DEFER: system validation incomplete**. Fundamental, mandate, data and REVIEW HOLD gates blocked; AI review was pending. This original Portfolio D case is separate from the student's modified-Demo-allocation Locked Changed-Input exercise. Historical portfolio outcomes are not forecasts, and the mixed information vintages are not a current actionable case.
+
+These calculations were **AI-assisted and recomputed without calling production financial functions**, not independently performed or approved by the student. Student confirmation of financial assumptions, final investment/system-use judgments and other submission work remain pending. The earlier student-authored Locked Changed-Input and personal Boeing challenge records are unchanged.
+
+---
+
 # Validation and AI use — Phase 04.2 closeout
 
 ## Personal AI-output challenge — completed student review

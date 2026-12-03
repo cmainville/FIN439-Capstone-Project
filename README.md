@@ -4,7 +4,7 @@ AI tools and purposes: Codex assisted development, testing and drafting; Purdue 
 
 A local FastAPI website for building a portfolio, researching a company, reviewing a DCF, and testing an investment against portfolio risk and mandatory decision gates.
 
-**Current status, Phase 04.2 documentation closeout (2026-12-02):** The refined implementation remains available for personal browser acceptance. The student has completed the [AI-off Locked Changed-Input Record](docs/locked-changed-input-record.md) and a [personal Boeing AI-output challenge](docs/ai-output-challenge.md), both summarized in the [required validation record](docs/validation-and-ai-use.md). Technical release approval remains pending broader browser acceptance and redistribution-rights review. Independent verification, financial approvals, memo, final judgments and videos remain pending. See [release readiness](docs/release-readiness.md).
+**Current status, Phase 04.3 (2026-12-02):** The student completed the [AI-off Locked Changed-Input Record](docs/locked-changed-input-record.md) and [personal Boeing AI challenge](docs/ai-output-challenge.md). Codex/ChatGPT separately executed [independent-from-production financial arithmetic](docs/financial-verification.md) and an [original Portfolio D cross-component test](docs/cross-component-test.md); student financial confirmation is still pending. Technical release approval awaits broader personal browser acceptance and redistribution-rights review. Financial approvals, memo, final judgments and videos remain pending. See the [required validation record](docs/validation-and-ai-use.md) and [release readiness](docs/release-readiness.md).
 
 ## Launch
 

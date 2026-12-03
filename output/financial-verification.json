@@ -1,0 +1,128 @@
+{
+  "method": "standalone standard-library arithmetic; no production financial imports",
+  "source_files": [
+    "model/inputs.json",
+    "data/demo-derived-moments.json"
+  ],
+  "ibm": {
+    "wacc": 0.07070781940246136,
+    "explicit_fcff": [
+      {
+        "period": "Sep-Dec 2026",
+        "fcff_usd_m": 4791.142493197737,
+        "discount_years": 0.16712328767123288,
+        "pv_usd_m": 4736.749049102317
+      },
+      {
+        "period": "2027",
+        "fcff_usd_m": 11596.17021439896,
+        "discount_years": 0.8301369863013699,
+        "pv_usd_m": 10956.796820398278
+      },
+      {
+        "period": "2028",
+        "fcff_usd_m": 12916.99657180682,
+        "discount_years": 1.832876712328767,
+        "pv_usd_m": 11396.678746345695
+      },
+      {
+        "period": "2029",
+        "fcff_usd_m": 13094.121612270064,
+        "discount_years": 2.8328767123287673,
+        "pv_usd_m": 10790.01771906945
+      },
+      {
+        "period": "2030",
+        "fcff_usd_m": 13514.089847809955,
+        "discount_years": 3.8328767123287673,
+        "pv_usd_m": 10400.677145903312
+      }
+    ],
+    "pv_explicit_usd_m": 48280.91948081905,
+    "terminal_2031_ebit_usd_m": 15085.347954656867,
+    "terminal_nopat_usd_m": 12671.692281911768,
+    "terminal_fcff_usd_m": 10559.743568259806,
+    "terminal_value_usd_m": 231027.0694666122,
+    "terminal_pv_usd_m": 171815.18744250902,
+    "operating_ev_usd_m": 220096.10692332807,
+    "bridge": {
+      "estimated_cash_usd_m": 9280.525293501036,
+      "securities_usd_m": 960,
+      "minimum_cash_usd_m": 7500,
+      "excess_cash_usd_m": 2740.525293501036,
+      "financing_equity_usd_m": 1450,
+      "corporate_debt_usd_m": 48940.0,
+      "dividend_payable_usd_m": 1592.2071191,
+      "nci_usd_m": 89,
+      "common_equity_usd_m": 173665.4250977291,
+      "diluted_shares_m": 952.7
+    },
+    "intrinsic_per_share": 182.2876299965667,
+    "reference_price": 231.4,
+    "valuation_upside": -0.21224014694655713,
+    "margin_of_safety": -0.26942239582772753,
+    "intrinsic_for_20pct_mos": 289.25
+  },
+  "portfolio": {
+    "original": {
+      "weights": {
+        "VTI": 0.4,
+        "VXUS": 0.25,
+        "XLE": 0.15,
+        "IWM": 0.05,
+        "IAU": 0.15,
+        "IBM": 0.0
+      },
+      "annual_arithmetic_return": 0.13742012217132474,
+      "annualized_volatility": 0.13274448814171033,
+      "hhi": 0.27,
+      "comparison_to_committed": {
+        "return_difference": 0.0,
+        "volatility_difference": 2.7755575615628914e-17,
+        "hhi_difference": 0.0
+      }
+    },
+    "proposed_5pct_ibm": {
+      "weights": {
+        "VTI": 0.35,
+        "VXUS": 0.25,
+        "XLE": 0.15,
+        "IWM": 0.05,
+        "IAU": 0.15,
+        "IBM": 0.05
+      },
+      "annual_arithmetic_return": 0.14198728810116373,
+      "annualized_volatility": 0.13156704638153954,
+      "hhi": 0.235,
+      "comparison_to_committed": {
+        "return_difference": 0.0,
+        "volatility_difference": 0.0,
+        "hhi_difference": -2.7755575615628914e-17
+      }
+    }
+  },
+  "gross_turnover": 0.10000000000000005,
+  "raw_private_series": {
+    "sha256": "12ee50be200665b06159589db2c9f0dc3df3e04710a0e4de121cbd0dca0ed16b",
+    "close_rows": 60,
+    "monthly_returns": 59,
+    "observation_start": "2021-10-31",
+    "observation_end": "2026-09-30",
+    "max_mean_abs_difference": 2.7755575615628914e-17,
+    "max_cov_abs_difference": 1.3877787807814457e-17,
+    "scenarios": {
+      "original": {
+        "annual_arithmetic_return": 0.13742012217132474,
+        "annualized_volatility": 0.13274448814171033,
+        "hhi": 0.27,
+        "maximum_drawdown": -0.17219692695401467
+      },
+      "proposed_5pct_ibm": {
+        "annual_arithmetic_return": 0.1419872881011637,
+        "annualized_volatility": 0.13156704638153954,
+        "hhi": 0.235,
+        "maximum_drawdown": -0.16466912051626925
+      }
+    }
+  }
+}

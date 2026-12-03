@@ -13,7 +13,7 @@ Every video must open with: “Codex assisted development and documentation; Pur
 
 1. Open with the disclosure. Launch from README and show Home → Demo.
 2. Trace Research → SEC/market evidence → bounded AI → preliminary DCF → Simulation gates. Point to `workbench/research_agent.py::run_research_agent` and deterministic validation/finance code.
-3. Show a highest-risk actual validation, a failure path, and source/period/units controls. **[PENDING STUDENT DEMONSTRATION]**
+3. Show the [original Portfolio D → 5% IBM contradiction](cross-component-test.md): historical return, volatility, drawdown and HHI improve, while the [independent IBM DCF](financial-verification.md) is below the dated price and fails the 20% margin-of-safety gate. Show the [actual backend response](../output/cross-component-test.json): mandate, data, REVIEW HOLD and pending AI review also prevent decision readiness. Explain that Codex/ChatGPT performed the separate arithmetic check and the student still needs to confirm financial judgment. **[PENDING STUDENT DEMONSTRATION AND TIMESTAMP]**
 4. Explain credentials, cache, licensing limits, reproducibility and student-owned Locked Changed-Input evidence without asking AI to create the prediction.
 
 ## Video 3 — Investment committee (≤8:00)
