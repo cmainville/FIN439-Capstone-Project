@@ -1,6 +1,28 @@
-# Validation and AI use — current Phase 03.6
+# Validation and AI use — Phase 04.1 closeout
 
-The mandatory student-owned AI-off exercise has a [blank Locked Changed-Input Record template](locked-changed-input-record.md). Its pre-execution prediction, lock commit, execution, reconciliation and evidence remain **pending**; this template contains no selected input, prediction or result.
+## Locked Changed-Input Record — completed student exercise
+
+The student independently wrote the [complete Locked Changed-Input Record](locked-changed-input-record.md) with AI off. Its prediction was committed in [`c1b3832b7ee28aaa93b5976145238cf0b1d8a3a6`](https://github.com/cmainville/FIN439-Capstone-Project/commit/c1b3832b7ee28aaa93b5976145238cf0b1d8a3a6) at **7:53:10 p.m. EST on December 2, 2026**; that commit contains the filled prediction and blank post-execution fields. The student recorded execution at **7:55 p.m. EST**, after the lock. This closeout preserves the prediction commit and adds the student's subsequent results and original screenshots without an AI-generated prediction or rerun.
+
+| Observation | Baseline | Changed WACC |
+| --- | ---: | ---: |
+| IBM WACC | 7.0708% | 8.0708% (+1.0 percentage point) |
+| IBM intrinsic value / share | $182.29 | $143.10 |
+| Margin of safety | -26.94% | -61.71% |
+| Proposed portfolio historical return | 14.68% | 14.68% |
+| Proposed portfolio annualized volatility | 13.39% | 13.39% |
+| Decision-readiness score | 15/100 | 15/100 |
+| Suggested investment action | Watch/Defer pending failed gates | Watch/Defer pending failed gates |
+
+The direction and unchanged decision matched the student's locked prediction. The lower WACC-sensitivity value further weakened an already unfavorable valuation; the active Demo portfolio weights and historical price inputs were held constant, so the displayed portfolio return and volatility did not change. **Limitation:** The active Demo allocation differed from the original frozen Portfolio D allocation named in the prediction. The same active allocation appears in both simulations, supporting an isolated WACC comparison, but this is not a retest of the original frozen Portfolio D weights. The original mandate, REVIEW HOLD, dated IBM valuation and other failed decision gates remain; this exercise does not approve an investment or the system.
+
+Evidence: [baseline valuation](evidence/locked-changed-input/ibm-baseline-valuation.png), [baseline simulation](evidence/locked-changed-input/ibm-baseline-simulation.png), [changed-WACC valuation](evidence/locked-changed-input/ibm-wacc-plus-1pp-valuation.png), and [changed-WACC simulation](evidence/locked-changed-input/ibm-wacc-plus-1pp-simulation.png). The screenshots directly show a 0 to +1.0 percentage-point WACC shift, edited IBM values and margins of safety, unchanged proposed portfolio metrics, score and Watch/Defer action. The absolute WACCs are in the locked record and [frozen reference output](../output/reference-case.md). The baseline -21.22% valuation upside is displayed; the revised approximately -38.16% upside is **calculated** from $143.10 / $231.40 - 1, while the changed screenshot's headline still shows the inherited -21.22%. This exercise satisfies the documented changed-input record requirement only; other AI challenge, independent verification, approval and submission requirements remain open.
+
+References below to the changed-input exercise as pending describe earlier development checkpoints; this closeout supersedes them for that requirement.
+
+---
+
+## Earlier Phase 03.6 validation record
 
 **2026-12-02 refinement:** The Assistant's main answer is assembled from `validate_assistant_response` findings only. Python attaches verified metric values and uses metric definitions and units to format currency, share prices and percentages; exact values remain in the collapsed evidence and export. A source ID establishes the retrieved text's identity, not the truth of an interpretation. New semantic checks reject common misattributions of existing portfolio drawdown to an individual security, historical observations framed as forecasts, forecasts framed as reported facts, cash alone framed as liquidity proof, revenue alone as profitability proof, and a quote alone as undervaluation proof. Recent conversation context contains at most four user questions, never previous AI answers as financial evidence. Context changes label older answers as earlier context; server-held case bindings and material decision gates remain authoritative. Exact prompts, responses, validation attempts and human dispositions remain attached to server records, with a manual exact-prompt fallback.
 

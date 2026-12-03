@@ -16,12 +16,21 @@
 
 ### Post-Execution Results
 
-- Execution date and time:
-- Pre-execution prediction commit:
-- Original output:
-- Changed output:
-- Actual output direction:
-- Actual investment decision effect:
-- Reconciliation to prediction:
-- Explanation of discrepancies or unchanged decision:
-- Supporting evidence:
+- Execution date and time: December 2, 2026 @ 7:55pm
+- Pre-execution prediction commit: c1b3832b7ee28aaa93b5976145238cf0b1d8a3a6
+- Original output: At a WACC of 7.0708%, IBM's intrinsic value was $182.29 per share against a reference price of $231.40. Valuation upside was -21.22%, and the margin of safety was -26.94%. The proposed portfolio had an annual historical return of 14.68% and annualized volatility of 13.39%. The integrated decision score was 15/100, with a Watch/Defer recommendation.
+- Changed output: After increasing WACC by 1.0 percentage point to 8.0708%, IBM's intrinsic value decreased to $143.10 per share. Calculated valuation upside decreased to approximately -38.16%, and the margin of safety decreased to -61.71%. The proposed portfolio's historical return and annualized volatility remained at 14.68% and 13.39%, respectively. The decision score remained 15/100.
+- Actual output direction: IBM's intrinsic value decreased by $39.19 per share, representing a 21.50% reduction. Valuation upside and margin of safety also decreased, while the portfolio return and volatility estimates remained unchanged.
+- Actual investment decision effect: The investment recommendation remained Watch/Defer pending failed gates. The fundamental valuation requirement remained unmet, and the existing mandate, implementation hold, data integrity and AI evidence restrictions continued to prevent investment approval.
+- Reconciliation to prediction: All predicted output directions and the expected investment decision effect matched the observed results. Increasing WACC reduced the present value of projected free cash flows and terminal value. Portfolio return and volatility estimates remained unchanged because the portfolio allocations and historical return inputs were held constant between the two cases.
+- Explanation of discrepancies or unchanged decision: The recommendation remained unchanged because IBM's intrinsic value was already below its reference market price before the WACC adjustment. Increasing WACC further weakened the valuation case without resolving any of the existing decision restrictions. The active Demo portfolio differed from the original frozen Portfolio D allocation described in the prediction. However, the same active portfolio was used in both simulations, allowing the isolated effect of the WACC change to be assessed. The changed-input screenshots were captured before the baseline screenshots, but both cases were documented after the prediction commit. It is also important to mention that the active Demo portfolio differed from the original Portfolio D allocation specified in the prediction, but its weights remained constant across both simulations, preserving the validity of the isolated WACC sensitivity test.
+- Supporting evidence: Four application screenshots captured on December 2, 2026, documenting the original and revised IBM valuations and their corresponding portfolio simulations.
+
+### Supporting screenshots
+
+- [Baseline IBM valuation](evidence/locked-changed-input/ibm-baseline-valuation.png)
+- [Baseline portfolio simulation](evidence/locked-changed-input/ibm-baseline-simulation.png)
+- [Changed-WACC IBM valuation](evidence/locked-changed-input/ibm-wacc-plus-1pp-valuation.png)
+- [Changed-WACC portfolio simulation](evidence/locked-changed-input/ibm-wacc-plus-1pp-simulation.png)
+
+The screenshots display the WACC control as a **0 to +1.0 percentage-point shift**; the absolute 7.0708% and 8.0708% WACCs are recorded above, with the baseline also in [visible executed reference output](../output/reference-case.md). The changed valuation screenshot displays the edited $143.10 base value and -61.71% margin of safety. Its headline -21.22% upside remains the inherited base-case display; the approximately -38.16% revised upside above is calculated from $143.10 and the $231.40 reference price, not directly displayed for the changed sensitivity.
