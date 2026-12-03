@@ -1,5 +1,5 @@
 Video 3 — Investment committee
-Published title: Capstone Project Video3
+Published title: FIN43900 Capstone — Investment Committee Presentation Video 3
 YouTube: https://youtu.be/rP38GSC_58g
 
 Corrected from the supplied recording transcript draft. Timestamps mark caption-segment starts. The spoken financial claims are preserved; see the Video 3 reconciliation beneath the evidence index in the submission manifest.
@@ -26,7 +26,7 @@ Corrected from the supplied recording transcript draft. Timestamps mark caption-
 2:09 So the investment management component examines the same proposed investment from a portfolio perspective. I
 2:16 evaluate the hypothetical $5,000 direct IBM position funded by reducing VTI from 40% to 35%.
 2:25 So through this, we can see how the historical annual arithmetic return estimate increases from 14.22% to 14.68%.
-2:37 Annualized volatility also decreases from 13.51% to 13.39%.
+2:37 Annual volatility also decreases from 13.51% to 13.39%.
 2:44 While historical maximum drawdown and holding-weight concentration also improve. These results indicate that adding IBM would have
 2:52 improved several characteristics of the observed historical example.
 2:57 However, these relationships are not guarantees of future investment performance.
