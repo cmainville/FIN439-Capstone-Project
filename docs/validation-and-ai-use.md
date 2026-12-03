@@ -76,6 +76,34 @@ The following is copied from the [completed standalone student record](locked-ch
 
 The screenshots display the WACC control as a **0 to +1.0 percentage-point shift**; the absolute 7.0708% and 8.0708% WACCs are recorded above, with the baseline also in [visible executed reference output](../output/reference-case.md). The changed valuation screenshot displays the edited $143.10 base value and -61.71% margin of safety. Its headline -21.22% upside remains the inherited base-case display; the approximately -38.16% revised upside above is calculated from $143.10 and the $231.40 reference price, not directly displayed for the changed sensitivity.
 
+### Additional Locked Changed-Input Record (V2): terminal growth
+
+The student states that the V2 financial prediction and application run were completed without AI. The student supplied the text below. The [standalone V2 record](locked-changed-input-v2.md) preserves it; the [pre-execution prediction commit `79176692bc03fff26c069935bfe2db8b54ce5955`](https://github.com/cmainville/FIN439-Capstone-Project/commit/79176692bc03fff26c069935bfe2db8b54ce5955) was committed at **11:08:38 p.m. EST** on December 2, 2026, before the documented **11:09 p.m.** run. The [post-execution commit `debc760805e17fcba3a6c24dd206ade9c7d75d93`](https://github.com/cmainville/FIN439-Capstone-Project/commit/debc760805e17fcba3a6c24dd206ade9c7d75d93) followed at **11:11:12 p.m. EST**. V2 is an additional sensitivity record; the original WACC record above remains the fully screenshot-supported required example. V2's supporting-screenshots field is blank, so the changed application display and execution time are student-reported rather than independently evidenced by an attached image.
+
+#### Pre-Execution Analysis
+
+- Date and time: December 2nd 2026 @ 10:59pm
+- Application version / commit: 11323ad0bae546098c6acda320fb6241f79c18f2
+- Selected financial scenario: IBM's base-case DCF integrated with a hypothetical 5% IBM portfolio allocation funded by reducing VTI.
+- Material input being changed: Terminal growth rate.
+- Original input value: 2.5%.
+- New input value: 2.0%.
+- Expected output direction: IBM's intrinsic value, valuation upside and margin of safety are expected to decrease. Historical portfolio return and volatility should remain unchanged.
+- Financial reasoning: Reducing terminal growth decreases the estimated value of future cash flows beyond the explicit forecast period. Holding other assumptions constant, this should reduce enterprise value and intrinsic value per share.
+- Expected investment decision effect: Watch/Defer should remain unchanged because the lower intrinsic value further weakens the fundamental investment case without resolving the existing decision restrictions.
+
+#### Post-Execution Results
+
+- **Execution date and time:** December 2, 2026 @ 11:09pm
+- **Pre-execution prediction commit:** `79176692bc03fff26c069935bfe2db8b54ce5955`
+- **Original output:** The previously documented baseline terminal growth rate of 2.5% produced an intrinsic value of $182.29 per share, valuation upside of -21.22% and margin of safety of -26.94%.
+- **Changed output:** Reducing terminal growth to 2.0% decreased IBM's intrinsic value to $170.18 per share, calculated valuation upside to -26.46% and margin of safety to -35.97%. The proposed portfolio displayed a historical annual return of 14.68% and annualized volatility of 13.39%.
+- **Actual output direction:** Intrinsic value decreased by $12.11 per share, representing a 6.64% reduction. Valuation upside and margin of safety deteriorated. Portfolio metrics matched the previously documented active Demo portfolio results.
+- **Actual investment decision effect:** The investment recommendation remained Watch/Defer, with a decision score of 15/100. The system-use recommendation remained DEFER.
+- **Reconciliation:** The observed valuation results matched the predicted direction. Reducing terminal growth decreased terminal value and consequently IBM's intrinsic value. Historical portfolio statistics remained consistent with prior results because the valuation assumption does not directly determine historical portfolio returns or covariance.
+- **Explanation of unchanged decision:** The reduced intrinsic value further weakened IBM's fundamental investment case without resolving the existing mandate, data integrity, implementation hold or AI evidence restrictions.
+- Supporting screenshots:
+
 ## 7. Independent-from-production financial verification
 
 The [script](../scripts/verify_financials_independent.py), [full executed output](../output/financial-verification.json) and [financial verification record](financial-verification.md) reconstruct IBM's discounted FCFF ($48,280.919m explicit PV), terminal PV ($171,815.187m), operating EV ($220,096.107m), common equity ($173,665.425m) and **$182.287630/share**. Base upside is **−21.22%**, margin of safety **−26.94%** and illustrative 20% threshold value **$289.25/share**. Same-sample portfolio statistics matched committed results to floating-point precision. The private raw-series hash matched, and independent means/covariance/drawdowns matched at numerical precision. This is AI-assisted implementation of a separate method, not a student-performed calculation.
